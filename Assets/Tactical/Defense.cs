@@ -1,0 +1,349 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Tactical
+{
+    public class Defense : MonoBehaviour
+    {
+        public Rules settings = new Rules();
+        public GameObject engine, wagon, ballista, monster;
+        Battle game;
+        Camera cam;
+        Transform board;
+        readonly Transform[] cars = new Transform[3], guns = new Transform[3];
+        readonly Dictionary<Hex,Renderer> tiles = new Dictionary<Hex,Renderer>();
+        readonly Dictionary<string,Material> paints = new Dictionary<string,Material>();
+        readonly List<Transform> creatures = new List<Transform>();
+        Mesh prism;
+        Vector3 pan;
+        Hex? hover;
+        int selected;
+        const float Root3 = 1.7320508f;
+        static Vector3 World(Hex h) => new Vector3(1.5f*h.Q,0,Root3*(h.R+.5f*h.Q));
+        static Quaternion Face(Vector3 delta) => Quaternion.LookRotation(delta,Vector3.up);
+
+        void OnValidate()
+        {
+            settings.width = Mathf.Max(7,settings.width);
+            settings.height = Mathf.Max(16,settings.height);
+            settings.engine = Mathf.Max(1,settings.engine);
+            settings.wagon = Mathf.Max(1,settings.wagon);
+            settings.range = Mathf.Max(1,settings.range);
+            settings.attack = Mathf.Max(0,settings.attack);
+            settings.collision = Mathf.Max(0,settings.collision);
+        }
+
+        void Start()
+        {
+            cam = GetComponent<Camera>();
+            cam.orthographic = true;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(.035f,.055f,.08f);
+            transform.rotation = Quaternion.Euler(61,0,0);
+            void Paint(string id, string rgb)
+            {
+                ColorUtility.TryParseHtmlString("#"+rgb,out var color);
+                paints[id] = new Material(Shader.Find("Universal Render Pipeline/Lit")) {color=color};
+                paints[id].SetFloat("_Smoothness",.15f);
+            }
+            Paint("Red","F03226"); Paint("Dark","303B49"); Paint("Steel","CCD6DD");
+            Paint("Gold","FFDC40"); Paint("Orange","FF9228"); Paint("Purple","A442EF");
+            Paint("Pink","FFB6F2"); Paint("Ground","687480"); Paint("Goal","42E583");
+            Paint("Path","475562"); Paint("Axis","93BCC7"); Paint("Focus","20E8FF");
+            prism = MakePrism();
+            Restart();
+        }
+
+        void OnDestroy()
+        {
+            foreach (var m in paints.Values) Destroy(m);
+            if (prism) Destroy(prism);
+            if (board) Destroy(board.gameObject);
+        }
+
+        static Mesh MakePrism()
+        {
+            var points = new List<Vector3>();
+            var indices = new List<int>();
+            void Triangle(Vector3 a, Vector3 b, Vector3 c)
+            {
+                for (int j=0; j<3; j++) indices.Add(points.Count+j);
+                points.Add(a); points.Add(b); points.Add(c);
+            }
+            Vector3 Corner(int i) => Quaternion.Euler(0,60*i,0)*Vector3.right*.97f;
+            var down = Vector3.down*.24f;
+            for (int i=0; i<6; i++)
+            {
+                var a = Corner(i);
+                var b = Corner(i+1);
+                Triangle(Vector3.zero,a,b);
+                Triangle(down,b+down,a+down);
+                Triangle(a,a+down,b);
+                Triangle(b,a+down,b+down);
+            }
+            var mesh = new Mesh();
+            mesh.SetVertices(points);
+            mesh.SetTriangles(indices,0);
+            mesh.RecalculateNormals();
+            return mesh;
+        }
+
+        Transform Model(GameObject prefab, Transform parent)
+        {
+            var obj = Instantiate(prefab,parent,false);
+            foreach (var part in obj.GetComponentsInChildren<MeshRenderer>())
+                part.sharedMaterial = paints[part.name];
+            return obj.transform;
+        }
+
+        Transform Block(Vector3 pos, Quaternion rot, Vector3 size, string color)
+        {
+            var obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Destroy(obj.GetComponent<Collider>());
+            obj.transform.SetParent(board);
+            obj.transform.SetPositionAndRotation(pos,rot);
+            obj.transform.localScale = size;
+            obj.GetComponent<Renderer>().sharedMaterial = paints[color];
+            return obj.transform;
+        }
+
+        void Restart()
+        {
+            StopAllCoroutines();
+            if (board) Destroy(board.gameObject);
+            board = new GameObject("Plateau").transform;
+            game = new Battle(settings);
+            selected = 0;
+            hover = null;
+            pan = Vector3.zero;
+            cam.orthographicSize = 8;
+            tiles.Clear();
+            creatures.Clear();
+            for (int x=0; x<settings.width; x++)
+            for (int y=0; y<settings.height; y++)
+            {
+                Hex h = Hex.Cell(x,y);
+                var tile = new GameObject("Hex",typeof(MeshFilter),typeof(MeshRenderer));
+                tile.transform.SetParent(board);
+                tile.transform.position = World(h);
+                tile.GetComponent<MeshFilter>().sharedMesh = prism;
+                tiles[h] = tile.GetComponent<Renderer>();
+            }
+            for (int i=1; i<game.Track.Count; i++)
+            {
+                var a = World(game.Track[i-1]);
+                var b = World(game.Track[i]);
+                var rot = Face(b-a);
+                var mid = (a+b)/2;
+                Block(mid+Vector3.up*.03f,rot,new Vector3(1,.06f,.22f),"Dark");
+                foreach (int side in new[]{-1,1})
+                    Block(mid+rot*new Vector3(side*.32f,.08f,0),rot,new Vector3(.10f,.1f,2.12f),"Steel");
+            }
+            for (int i=0; i<3; i++)
+            {
+                cars[i] = Model(i==0 ? engine : wagon,board);
+                cars[i].SetPositionAndRotation(World(game.Car(i)),Heading(i));
+                if (i>0) guns[i] = Model(ballista,cars[i]);
+            }
+            Sync();
+            Highlight();
+            Follow();
+        }
+
+        Quaternion Heading(int i)
+        {
+            int n = game.Head-i;
+            if (n==game.Track.Count-1) n--;
+            return Face(World(game.Track[n+1])-World(game.Track[n]));
+        }
+
+        void Sync()
+        {
+            while (creatures.Count>game.Enemies.Count)
+            {
+                Destroy(creatures.Last().gameObject);
+                creatures.RemoveAt(creatures.Count-1);
+            }
+            while (creatures.Count<game.Enemies.Count) creatures.Add(Model(monster,board));
+            for (int i=0; i<creatures.Count; i++) creatures[i].position = World(game.Enemies[i]);
+            for (int i=1; i<=2; i++) guns[i].gameObject.SetActive(game.Hp[i]>0);
+        }
+
+        int Direction()
+        {
+            if (selected!=0 && hover.HasValue)
+                for (int d=0; d<6; d++)
+                    if (game.Ray(selected,d).Contains(hover.Value)) return d;
+            return -1;
+        }
+
+        void Highlight()
+        {
+            foreach (var pair in tiles) pair.Value.sharedMaterial = paints["Ground"];
+            foreach (var h in game.Track) tiles[h].sharedMaterial = paints["Path"];
+            tiles[game.Track.Last()].sharedMaterial = paints["Goal"];
+            void Mark(int i,int d,string color)
+            {
+                foreach (var h in game.Ray(i,d)) tiles[h].sharedMaterial = paints[color];
+            }
+            if (selected!=0)
+            {
+                for (int d=0; d<6; d++) Mark(selected,d,"Axis");
+                tiles[game.Car(selected)].sharedMaterial = paints["Focus"];
+            }
+            for (int i=1; i<=2; i++)
+            {
+                int d = game.Aim[i];
+                if (d>=0) Mark(i,d,"Orange");
+                guns[i].rotation = d<0 ? cars[i].rotation : Face(World(game.Car(i).Step(d))-World(game.Car(i)));
+            }
+            int preview = Direction();
+            if (preview>=0) Mark(selected,preview,"Gold");
+            if (hover.HasValue) tiles[hover.Value].sharedMaterial = paints["Steel"];
+            if (selected!=0) tiles[game.Car(selected)].sharedMaterial = paints["Focus"];
+        }
+
+        void Follow() => transform.position = cars[0].position + pan - transform.forward*45;
+        float Scale => Mathf.Min(1,Screen.height/390f,Screen.width/600f);
+        void Update()
+        {
+            var k = Keyboard.current;
+            var mouse = Mouse.current;
+            if (k!=null)
+            {
+                if (k.cKey.wasPressedThisFrame) pan = Vector3.zero;
+                pan += new Vector3(k.rightArrowKey.ReadValue()-k.leftArrowKey.ReadValue(),0,
+                    k.upArrowKey.ReadValue()-k.downArrowKey.ReadValue())*Time.deltaTime*12;
+            }
+            if (mouse!=null && mouse.scroll.y.ReadValue()!=0)
+                cam.orthographicSize = Mathf.Clamp(cam.orthographicSize-Mathf.Sign(mouse.scroll.y.ReadValue()),4,26);
+            Follow();
+            if (game.State!=Phase.Planification) return;
+            if (k!=null && k.spaceKey.wasPressedThisFrame) { EndTurn(); return; }
+            if (mouse==null) return;
+            Vector2 cursor = mouse.position.ReadValue();
+            Hex? next = null;
+            if (cursor.x>240*Scale || Screen.height-cursor.y>365*Scale)
+            {
+                var ray = cam.ScreenPointToRay(cursor);
+                if (new Plane(Vector3.up,0).Raycast(ray,out float t))
+                {
+                    var hit = ray.GetPoint(t);
+                    float best = 1.01f;
+                    foreach (var h in tiles.Keys)
+                    {
+                        float dist = (World(h)-hit).sqrMagnitude;
+                        if (dist<best) { best=dist; next=h; }
+                    }
+                }
+            }
+            bool changed = !next.Equals(hover);
+            hover = next;
+            if (mouse.rightButton.wasPressedThisFrame) { Pass(); return; }
+            if (hover.HasValue && mouse.leftButton.wasPressedThisFrame)
+            {
+                int i = game.At(hover.Value);
+                if (i>0 && game.Hp[i]>0) selected = i;
+                else if (Direction()>=0 && game.Plan(selected,Direction())) selected = 0;
+                changed = true;
+            }
+            if (changed) Highlight();
+        }
+
+        void Pass()
+        {
+            game.Plan(selected,-1);
+            selected = 0;
+            Highlight();
+        }
+
+        void EndTurn()
+        {
+            if (game.State!=Phase.Planification) return;
+            selected = 0;
+            hover = null;
+            Highlight();
+            StartCoroutine(Play());
+        }
+
+        IEnumerator Play()
+        {
+            foreach (var phase in game.Resolve())
+            {
+                Sync();
+                if (phase==Phase.Tir)
+                {
+                    var path = game.Shot;
+                    var start = World(path[0])+Vector3.up*.83f;
+                    var end = World(path.Last())+Vector3.up*.83f;
+                    if (path.Length<2) continue;
+                    var bolt = Block(start,Face(end-start),new Vector3(.16f,.16f,.53f),"Gold");
+                    for (float t=0; t<1; t+=Time.deltaTime/(.11f*path.Length))
+                    {
+                        bolt.position = Vector3.Lerp(start,end,t);
+                        yield return null;
+                    }
+                    Destroy(bolt.gameObject);
+                }
+                else if (phase==Phase.Convoi)
+                {
+                    Highlight();
+                    var old = cars.Select(c=>c.rotation).ToArray();
+                    for (float t=0; t<1; t+=Time.deltaTime/.46f)
+                    {
+                        for (int i=0; i<3; i++)
+                        {
+                            cars[i].position = Vector3.Lerp(World(game.Track[game.Head-i-1]),World(game.Car(i)),t);
+                            cars[i].rotation = Quaternion.Slerp(old[i],Heading(i),t);
+                        }
+                        yield return null;
+                    }
+                    for (int i=0; i<3; i++) cars[i].SetPositionAndRotation(World(game.Car(i)),Heading(i));
+                }
+                else yield return new WaitForSeconds(.16f);
+            }
+            Sync();
+            Highlight();
+        }
+
+        void OnGUI()
+        {
+            if (game==null) return;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(Scale,Scale,1));
+            GUI.backgroundColor = new Color(.09f,.15f,.23f,1);
+            GUI.Box(new Rect(10,10,224,350),"");
+            GUI.backgroundColor = Color.white;
+            GUILayout.BeginArea(new Rect(23,20,198,334));
+            GUILayout.Label("<b>TRAIN TO DEATH</b>");
+            GUILayout.Label($"Tour {game.Turn}    /    {game.State}");
+            GUILayout.Label($"Parcours   {game.Head-2} / {game.Track.Count-3}     •     {game.Enemies.Count} monstres");
+            GUILayout.Space(6);
+            GUILayout.Label($"Locomotive     {game.Hp[0]} PV");
+            GUI.enabled = game.State==Phase.Planification;
+            for (int i=1; i<=2; i++)
+            {
+                string status = game.Hp[i]==0 ? "Épave" : game.Aim[i]<0 ? "Passe" : "Tir "+new[]{"N","NE","SE","S","SO","NO"}[game.Aim[i]];
+                GUI.backgroundColor = selected==i ? Color.cyan : Color.white;
+                if (GUILayout.Button($"B{i}     {game.Hp[i]} PV      {status}",GUILayout.Height(27)) && game.Hp[i]>0)
+                { selected=i; Highlight(); }
+            }
+            GUI.backgroundColor = Color.white;
+            GUI.enabled = selected!=0 && game.State==Phase.Planification;
+            if (GUILayout.Button("Passer le tir  ·  clic droit")) Pass();
+            GUI.enabled = game.State==Phase.Planification;
+            GUI.backgroundColor = new Color(1,.67f,.21f);
+            if (GUILayout.Button("Terminer le tour  ·  Espace",GUILayout.Height(32))) EndTurn();
+            GUI.enabled = true;
+            GUI.backgroundColor = Color.white;
+            if (GUILayout.Button("Recommencer")) Restart();
+            GUILayout.Label("Flèches · Molette · C recentre");
+            GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Clique sur un axe éclairé");
+            GUILayout.EndArea();
+            if (game.State==Phase.Victoire || game.State==Phase.Défaite)
+                GUI.Box(new Rect(Screen.width/Scale/2-90,40,180,56),$"<size=26>{game.State}</size>");
+        }
+    }
+}
