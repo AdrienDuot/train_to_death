@@ -1,3 +1,26 @@
+# TRAIN TO DEATH — Prototype 02 sur grille carrée
+
+Dans **Unity 6000.3.11f1**, ouvrir [Prototype_02](Assets/Scenes/Prototype_02.unity)
+et lancer Play. Les deux scènes partagent les prefabs et les réglages de base.
+La scène Prototype_01 conserve le jeu hexagonal.
+
+- Chaque élément occupe deux cases de large sur trois de long. Les six cases pivotent
+  dans les virages. Les ennemis peuvent circuler sur les rails.
+- Sélectionner B1 ou B2 dans le panneau ou cliquer sur un wagon. Le disque bleu
+  représente les centres de cases à sept cases maximum du centre de la tourelle.
+- Survoler puis cliquer sur une case du disque, même vide. Le jaune indique les
+  cases traversées, l’orange les ordres enregistrés. Les monstres concernés grossissent.
+  Le tir élimine tous les ennemis traversés jusqu’à la cible incluse. Il survole les alliés.
+- Pour changer de tourelle en pleine visée, utiliser B1 ou B2 dans le panneau.
+  Clic droit annule l’ordre sélectionné. Espace valide le tour.
+- Flèches pour déplacer la vue, C pour recentrer, molette pour zoomer.
+
+Les réglages de la scène carrée se trouvent sur Main Camera > Square Defense
+(minimum 12 colonnes et 24 rangées). Le projet de tests décrit plus bas vérifie
+les deux simulations avec .NET 8, y compris les trajectoires et les virages.
+
+---
+
 # TRAIN TO DEATH — Prototype 01
 
 ## Lancer la partie
@@ -44,7 +67,7 @@ Avec le SDK .NET 8, exécuter depuis la racine
 
     dotnet run --project Tests -c Release
 
-Le programme compile Battle.cs seul et vérifie les règles sans Unity. Pour
+Le programme compile Battle.cs et SquareBattle.cs et vérifie les règles sans Unity. Pour
 chaque graine de 0 à 49, il joue avec le premier axe qui rencontre un monstre
 puis sans tirer. Les contrôles de superposition à chaque phase portent sur les
 parties avec tirs. Ces tests ne couvrent ni l'import Unity ni Defense.cs.

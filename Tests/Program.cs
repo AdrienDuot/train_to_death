@@ -105,3 +105,5 @@ Console.WriteLine("50 simulations, no overlaps, wins: "+wins);
 b=new Battle(new Rules());
 Check(b.Head==7 && b.Turn==1 && b.State==Planification && b.Hp.Sum()==44 &&
     b.Aim.All(d=>d==-1) && b.Enemies.Count==12,"fresh game");
+
+SquareTests.Run();
