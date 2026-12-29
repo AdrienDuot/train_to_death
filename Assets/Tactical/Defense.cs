@@ -145,31 +145,36 @@ namespace Tactical
             for (int i=0; i<3; i++)
             {
                 cars[i] = Model(i==0 ? engine : wagon,board);
-                cars[i].localScale = new Vector3(2.45f,1.75f,2.45f);
-                cars[i].SetPositionAndRotation(World(game.Car(i)),Heading(i));
+                cars[i].localScale = new Vector3(1.32f,1.35f,2.05f);
+                cars[i].SetPositionAndRotation(Centre(i),Heading(i));
                 decks[i] = new GameObject("Plateforme").transform;
                 decks[i].SetParent(board);
-                for (int d=0; d<7; d++)
+                for (int d=0; d<2; d++)
                 {
                     var pad = new GameObject("Plaque",typeof(MeshFilter),typeof(MeshRenderer));
                     pad.transform.SetParent(decks[i],false);
-                    pad.transform.localPosition = Vector3.up*.23f + (d==6 ? Vector3.zero : World(new Hex(0,0).Step(d)));
+                    pad.transform.localPosition = Vector3.up*.23f + Vector3.forward*((.5f-d)*Root3);
                     pad.GetComponent<MeshFilter>().sharedMesh = prism;
                     plates[i,d] = pad.GetComponent<Renderer>();
                 }
-                if (i>0) guns[i] = Model(ballista,cars[i]);
+                if (i>0)
+                {
+                    guns[i] = Model(ballista,board);
+                    guns[i].localScale = Vector3.one*1.4f;
+                }
             }
             Sync();
             Highlight();
             Follow();
         }
 
-        Quaternion Heading(int i)
+        Vector3 Centre(int i,int offset=0)
         {
-            int n = game.Index(i);
-            if (n==game.Track.Count-1) n--;
-            return Face(World(game.Track[n+1])-World(game.Track[n]));
+            int n=game.Index(i)+offset;
+            return (World(game.Track[n])+World(game.Track[n-1]))*.5f;
         }
+
+        Quaternion Heading(int i) => Face(World(game.Car(i))-World(game.Rear(i)));
 
         void Sync()
         {
@@ -209,7 +214,7 @@ namespace Tactical
                 var target = game.Aim[i];
                 if (target.HasValue) Mark(i,target.Value,"Orange");
                 if (i==selected && CanAim) target=hover;
-                guns[i].rotation = target.HasValue && !target.Value.Equals(game.Car(i)) ? Face(World(target.Value)-World(game.Car(i))) : cars[i].rotation;
+                guns[i].rotation = target.HasValue ? Face(World(target.Value)-Centre(i)) : cars[i].rotation;
             }
             if (CanAim) Mark(selected,hover.Value,"Gold");
             if (hover.HasValue) tiles[hover.Value].sharedMaterial = paints["Steel"];
@@ -218,16 +223,20 @@ namespace Tactical
         }
 
         readonly Transform[] decks = new Transform[3];
-        readonly Renderer[,] plates = new Renderer[3,7];
+        readonly Renderer[,] plates = new Renderer[3,2];
 
-        // Keep the seven floor plates aligned with the grid as the body turns.
         void LateUpdate()
         {
             for (int i=0; i<3; i++)
             {
-                decks[i].position = cars[i].position;
+                decks[i].SetPositionAndRotation(cars[i].position,cars[i].rotation);
+                if (i>0)
+                {
+                    guns[i].position=cars[i].position;
+                    if (game.State==Phase.Convoi) guns[i].rotation=cars[i].rotation;
+                }
                 var paint = paints[i==0 ? "Red" : selected==i ? "Focus" : "Dark"];
-                for (int d=0; d<7; d++) plates[i,d].sharedMaterial = paint;
+                for (int d=0; d<2; d++) plates[i,d].sharedMaterial = paint;
             }
         }
 
@@ -302,7 +311,7 @@ namespace Tactical
                 if (phase==Phase.Tir)
                 {
                     var path = game.Shot;
-                    var start = World(path[0])+Vector3.up*1.48f;
+                    var start = Centre(game.Shooter)+Vector3.up*1.18f;
                     var end = World(path.Last())+Vector3.up*.83f;
                     if (path.Length<2) continue;
                     var bolt = Block(start,Face(end-start),new Vector3(.16f,.16f,.53f),"Gold");
@@ -321,12 +330,12 @@ namespace Tactical
                     {
                         for (int i=0; i<3; i++)
                         {
-                            cars[i].position = Vector3.Lerp(World(game.Track[game.Index(i)-1]),World(game.Car(i)),t);
+                            cars[i].position = Vector3.Lerp(Centre(i,-1),Centre(i),t);
                             cars[i].rotation = Quaternion.Slerp(old[i],Heading(i),t);
                         }
                         yield return null;
                     }
-                    for (int i=0; i<3; i++) cars[i].SetPositionAndRotation(World(game.Car(i)),Heading(i));
+                    for (int i=0; i<3; i++) cars[i].SetPositionAndRotation(Centre(i),Heading(i));
                 }
                 else yield return new WaitForSeconds(.16f);
             }

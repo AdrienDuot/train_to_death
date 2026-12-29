@@ -47,13 +47,14 @@ SampleScene et la liste des scènes du build restent inchangées.
 - Molette pour zoomer, flèches pour décaler le suivi, C pour recentrer.
   « Recommencer » réinitialise aussi une partie en cours de résolution.
 
-Chaque élément couvre son centre et ses six voisins. Les centres sont espacés
-de trois pas sur les rails. Cliquer sur une des sept cases pour choisir un wagon.
+La locomotive et chaque wagon occupent deux hexagones consécutifs sur les rails
+(2 × 1). Le convoi couvre six cases. Cliquer sur l’une des deux cases pour
+sélectionner un wagon. Le tir et la mesure de portée partent du milieu du wagon.
 La caméra suit le wagon central.
 
 Atteindre la case verte avec la locomotive en vie. Elle démarre à 24 PV et
-perd 1 PV par ennemi écrasé sur sa largeur. Chaque wagon a 10 PV. Les wagons
-écrasent aussi les ennemis qui se glissent sur leurs flancs sans coût en PV.
+perd 1 PV quand elle écrase un ennemi sur la prochaine case des rails.
+Chaque wagon a 10 PV.
 Les épaves restent attachées. Les monstres attaquent au contact du bord ou
 avancent après le convoi. Ils peuvent emprunter les rails.
 

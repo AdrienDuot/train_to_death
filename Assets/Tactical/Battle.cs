@@ -45,15 +45,21 @@ namespace Tactical
         public readonly Hex?[] Aim = new Hex?[3];
         public const int StartIndex = 7;
         public int Head { get; private set; } = StartIndex;
-        public int Index(int i) => Head - 3*i;
+        public int Index(int i) => Head - 2*i;
         public int Turn { get; private set; } = 1;
         public Phase State { get; private set; }
         public Hex[] Shot { get; private set; }
         public Hex Car(int i) => Track[Index(i)];
+        public Hex Rear(int i) => Track[Index(i)-1];
+        public int Gap(int i, Hex h) => Math.Min(Car(i).Distance(h),Rear(i).Distance(h));
+        public int Shooter { get; private set; }
+
+        // Doubled axial coordinates keep the midpoint between cells exact.
+        Hex Midpoint2(int i) => new Hex(Car(i).Q+Rear(i).Q,Car(i).R+Rear(i).R);
         public bool Inside(Hex h) => h.Q >= 0 && h.Q < rules.width && h.Row >= 0 && h.Row < rules.height;
         public int At(Hex h)
         {
-            for (int i=0; i<3; i++) if (Car(i).Distance(h)<=1) return i;
+            for (int i=0; i<3; i++) if (Gap(i,h)==0) return i;
             return -1;
         }
 
@@ -80,17 +86,18 @@ namespace Tactical
 
         public bool InRange(int car, Hex target)
         {
-            int q=target.Q-Car(car).Q, r=target.R-Car(car).R;
+            var centre=Midpoint2(car);
+            int q=2*target.Q-centre.Q, r=2*target.R-centre.R;
             // Squared Euclidean distance in units of neighbouring centre spacing.
-            return Inside(target) && q*q+q*r+r*r<=rules.range*rules.range;
+            return Inside(target) && q*q+q*r+r*r<=4*rules.range*rules.range;
         }
 
         // Clip a segment against the three pairs of parallel hex sides.
         // A shared edge counts for both cells, an isolated vertex for neither.
         static bool Clip(int slope, int offset, ref double enter, ref double exit)
         {
-            if (slope==0) return Math.Abs(offset)<=1;
-            double a=(offset-1)/(double)slope, b=(offset+1)/(double)slope;
+            if (slope==0) return Math.Abs(offset)<=2;
+            double a=(offset-2)/(double)slope, b=(offset+2)/(double)slope;
             enter=Math.Max(enter,Math.Min(a,b));
             exit=Math.Min(exit,Math.Max(a,b));
             return enter<exit;
@@ -99,14 +106,19 @@ namespace Tactical
         public IEnumerable<Hex> Ray(int car, Hex target)
         {
             if (!InRange(car,target)) yield break;
-            var origin=Car(car);
-            int dq=target.Q-origin.Q, dr=target.R-origin.R;
+            var centre=Midpoint2(car);
+            int dq=2*target.Q-centre.Q, dr=2*target.R-centre.R;
             var hits=new List<(double time, Hex cell)>();
-            for (int q=Math.Min(0,dq);q<=Math.Max(0,dq);q++)
-            for (int r=Math.Min(0,dr);r<=Math.Max(0,dr);r++)
+            int minQ=Math.Min(target.Q,Math.Min(Car(car).Q,Rear(car).Q));
+            int maxQ=Math.Max(target.Q,Math.Max(Car(car).Q,Rear(car).Q));
+            int minR=Math.Min(target.R,Math.Min(Car(car).R,Rear(car).R));
+            int maxR=Math.Max(target.R,Math.Max(Car(car).R,Rear(car).R));
+            for (int x=minQ;x<=maxQ;x++)
+            for (int y=minR;y<=maxR;y++)
             {
-                var cell=new Hex(origin.Q+q,origin.R+r);
+                var cell=new Hex(x,y);
                 if (!Inside(cell)) continue;
+                int q=2*x-centre.Q, r=2*y-centre.R;
                 double enter=0, exit=1;
                 if (Clip(2*dq+dr,2*q+r,ref enter,ref exit) &&
                     Clip(dq+2*dr,q+2*r,ref enter,ref exit) &&
@@ -138,7 +150,7 @@ namespace Tactical
                         bool onRail = Track.Contains(h);
                         if (i==0 ? !onRail : onRail || (x-rail)*(i%2==0 ? -1 : 1)<=0) continue;
                         if (Enemies.Contains(h)) continue;
-                        int distance = Enumerable.Range(0,3).Min(j=>Car(j).Distance(h))-1;
+                        int distance = Enumerable.Range(0,3).Min(j=>Gap(j,h));
                         if (distance>=Math.Max(1,rules.clearance) && distance<=Math.Max(6,rules.clearance))
                             options.Add(h);
                     }
@@ -149,7 +161,7 @@ namespace Tactical
         }
 
         // Breadth-first search carries the first step to a free attack position.
-        Hex Approach(Hex start, Hex target)
+        Hex Approach(Hex start, int target)
         {
             var seen = new HashSet<Hex>(Enemies);
             var queue = new Queue<(Hex cell, Hex first)>();
@@ -162,7 +174,7 @@ namespace Tactical
                     var h = node.cell.Step(d);
                     if (!Inside(h) || At(h)>=0 || !seen.Add(h)) continue;
                     var first = node.cell.Equals(start) ? h : node.first;
-                    if (h.Distance(target)==2) return first;
+                    if (Gap(target,h)==1) return first;
                     queue.Enqueue((h,first));
                 }
             }
@@ -175,10 +187,10 @@ namespace Tactical
             {
                 Hex h = Enemies[i];
                 int target = Enumerable.Range(0,3).Where(j=>Hp[j]>0)
-                    .OrderBy(j=>h.Distance(Car(j))).First();
-                if (h.Distance(Car(target))==2)
+                    .OrderBy(j=>Gap(j,h)).First();
+                if (Gap(target,h)==1)
                     Hp[target] = Math.Max(0,Hp[target]-rules.attack);
-                else Enemies[i] = Approach(h,Car(target));
+                else Enemies[i] = Approach(h,target);
             }
         }
 
@@ -189,18 +201,17 @@ namespace Tactical
             for (int i=1; i<=2; i++)
             {
                 if (Hp[i]<=0 || !Aim[i].HasValue) continue;
+                Shooter = i;
                 Shot = Ray(i,Aim[i].Value).ToArray();
                 yield return State = Phase.Tir;
                 Enemies.RemoveAll(h=>Shot.Contains(h));
                 Aim[i] = null;
             }
-            int crushed = Enemies.RemoveAll(h=>h.Distance(Track[Head+1])<=1);
+            int crushed = Enemies.RemoveAll(h=>h.Equals(Track[Head+1]));
             Hp[0] = Math.Max(0,Hp[0]-crushed*rules.collision);
             if (Hp[0]>0)
             {
                 Head++;
-                // A wagon can sweep a flank that the engine cleared earlier.
-                Enemies.RemoveAll(h=>At(h)>0);
                 yield return State = Phase.Convoi;
                 Act();
                 yield return State = Phase.Monstres;

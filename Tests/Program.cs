@@ -16,39 +16,47 @@ Check(axes.Select(d=>center.Step(d)).Distinct().Count()==6 &&
     axes.All(d=>center.Step(d).Distance(center)==1 && center.Step(d).Step((d+3)%6).Equals(center)), "neighbors");
 Check(b.Track.All(b.Inside) && b.Track.Distinct().Count()==b.Track.Count, "route");
 for (int i=0;i<8;i++) b.Resolve().ToList();
-Check(axes.All(d=>b.Ray(1,b.Car(1).Step(d,2)).ElementAt(1).Equals(b.Car(1).Step(d))),"axes");
+Check(axes.All(d=>b.Ray(1,b.Car(1).Step(d,2)).Last().Equals(b.Car(1).Step(d,2))),"axes");
 Check(!b.Plan(1,b.Car(1).Step(0,8)) && b.Plan(1,b.Car(1).Step(1)) && b.Plan(1,b.Car(1).Step(2)),"edit aim");
-var origin=b.Car(1);
 var paths=0;
-for(int x=0;x<15;x++)
-for(int y=0;y<25;y++)
+var route=Empty();
+while (route.State==Planification)
 {
-    var h=Hex.Cell(x,y);
-    double dx=1.5*(x-origin.Q), dz=Math.Sqrt(3)*(h.R-origin.R+.5*(x-origin.Q));
-    bool valid=dx*dx+dz*dz<=147.000001;
-    if (b.InRange(1,h)!=valid) throw new Exception("disk");
-    if (!valid) continue;
-    var path=b.Ray(1,h).ToArray();
-    if (!path.First().Equals(origin) || !path.Last().Equals(h)) throw new Exception("endpoints");
-    // Sample nearest centres in world space, retaining ties along shared edges.
-    var sampled=new System.Collections.Generic.HashSet<Hex>();
-    for(int k=0;k<256;k++)
+    for (int car=1;car<=2;car++)
     {
-        double t=(k+.5)/256;
-        int q=(int)Math.Floor(t*(h.Q-origin.Q)), r=(int)Math.Floor(t*(h.R-origin.R));
-        double best=double.MaxValue;
-        var nearest=new System.Collections.Generic.List<Hex>();
-        for(int u=q;u<=q+1;u++)
-        for(int v=r;v<=r+1;v++)
+        double oq=(route.Car(car).Q+route.Rear(car).Q)*.5, orr=(route.Car(car).R+route.Rear(car).R)*.5;
+        for(int x=0;x<15;x++)
+        for(int y=0;y<25;y++)
         {
-            double dist=Math.Pow(dx*t-1.5*u,2)+Math.Pow(dz*t-Math.Sqrt(3)*(v+.5*u),2);
-            if(dist<best-1e-9) { best=dist; nearest.Clear(); }
-            if(Math.Abs(dist-best)<1e-9) nearest.Add(new Hex(origin.Q+u,origin.R+v));
+            var h=Hex.Cell(x,y);
+            double dx=1.5*(x-oq), dz=Math.Sqrt(3)*(h.R-orr+.5*(x-oq));
+            bool valid=dx*dx+dz*dz<=147.000001;
+            if (route.InRange(car,h)!=valid) throw new Exception("disk");
+            if (!valid) continue;
+            var path=route.Ray(car,h).ToArray();
+            if (route.At(path.First())!=car || !path.Last().Equals(h)) throw new Exception("endpoints");
+            // Sample nearest centres in world space, retaining ties along shared edges.
+            var sampled=new System.Collections.Generic.HashSet<Hex>();
+            for(int k=0;k<256;k++)
+            {
+                double t=(k+.5)/256;
+                int q=(int)Math.Floor(oq+t*(h.Q-oq)), r=(int)Math.Floor(orr+t*(h.R-orr));
+                double best=double.MaxValue;
+                var nearest=new System.Collections.Generic.List<Hex>();
+                for(int u=q;u<=q+1;u++)
+                for(int v=r;v<=r+1;v++)
+                {
+                    double dist=Math.Pow(dx*t-1.5*(u-oq),2)+Math.Pow(dz*t-Math.Sqrt(3)*(v-orr+.5*(u-oq)),2);
+                    if(dist<best-1e-9) { best=dist; nearest.Clear(); }
+                    if(Math.Abs(dist-best)<1e-9) nearest.Add(new Hex(u,v));
+                }
+                sampled.UnionWith(nearest.Where(route.Inside));
+            }
+            if(!sampled.SetEquals(path)) throw new Exception("trajectory");
+            paths++;
         }
-        sampled.UnionWith(nearest.Where(b.Inside));
     }
-    if(!sampled.SetEquals(path)) throw new Exception("trajectory");
-    paths++;
+    route.Resolve().ToList();
 }
 Console.WriteLine($"Hex: {paths} trajectories OK");
 var phases = b.Resolve().GetEnumerator();
@@ -58,7 +66,7 @@ int shots=0;
 while (phases.MoveNext()) if (phases.Current==Tir) shots++;
 Check(shots==1 && !b.Aim[1].HasValue,"single shot");
 b=Empty();
-Check(b.Ray(2,b.Car(2).Step(0,7)).Count()==8 && !b.Ray(1,b.Car(1).Step(0,8)).Any(),"train and range");
+Check(b.Ray(2,b.Car(2).Step(0,6)).Count()==7 && !b.Ray(1,b.Car(1).Step(0,8)).Any(),"train and range");
 var near=b.Car(1).Step(1,2).Step(0);
 var far=b.Car(1).Step(1,4).Step(0,2);
 var beyond=far.Step(1);
@@ -68,13 +76,13 @@ var firing=b.Resolve().GetEnumerator();
 while (firing.MoveNext() && firing.Current!=Convoi) {}
 Check(b.Shot.Last().Equals(far) && b.Enemies.SequenceEqual(new[]{beyond}),"off-axis piercing stops at target");
 b=Empty();
-b.Enemies.Add(b.Track[9]);
+b.Enemies.Add(b.Track[8]);
 b.Resolve().ToList();
 Check(b.Hp[0]==23 && b.Head==8 && b.Enemies.Count==0,"collision");
 for (int car=0;car<3;car++)
 {
     b=Empty();
-    var enemy=b.Track[8-3*car].Step(1,2);
+    var enemy=b.Track[8-2*car].Step(2);
     b.Enemies.Add(enemy);
     int before=b.Hp[car];
     b.Resolve().ToList();
@@ -85,17 +93,17 @@ b.Hp[1]=b.Hp[2]=0;
 Check(!b.Plan(1,near) && !b.Plan(2,near),"wrecks");
 while (b.State==Planification)
 {
-    var cells = Enumerable.Range(0,3).SelectMany(i=>axes.Select(d=>b.Car(i).Step(d)).Append(b.Car(i))).ToArray();
-    if (cells.Distinct().Count()!=21 || cells.Any(h=>!b.Inside(h)||b.At(h)<0)) throw new Exception("footprint");
+    var cells = Enumerable.Range(0,3).SelectMany(i=>new[]{b.Car(i),b.Rear(i)}).ToArray();
+    if (cells.Distinct().Count()!=6 || cells.Any(h=>!b.Inside(h)||b.At(h)<0)) throw new Exception("footprint");
     int head=b.Head;
     b.Resolve().ToList();
-    if (b.Head!=head+1 || b.Car(1).Distance(b.Car(0))!=3 || b.Car(2).Distance(b.Car(1))!=3)
+    if (b.Head!=head+1 || b.Car(1).Distance(b.Car(0))!=2 || b.Car(2).Distance(b.Car(1))!=2)
         throw new Exception("convoy");
 }
 Check(b.State==Victoire && !b.Resolve().Any(),"turns, bends, victory");
 b=Empty();
 b.Hp[0]=1;
-b.Enemies.Add(b.Track[9]);
+b.Enemies.Add(b.Track[8]);
 b.Resolve().ToList();
 Check(b.State==Défaite && b.Head==7,"defeat");
 b=Empty();
@@ -106,17 +114,17 @@ Check(b.Enemies.Single().Distance(b.Car(0))==2 && b.Hp.Sum()==44,"move without a
 b=new Battle(new Rules {initial=0});
 b.Resolve().ToList();
 b.Resolve().ToList();
-Check(b.Enemies.Count==5 && b.Enemies.Any(b.Track.Contains) && b.Enemies.All(h=> Enumerable.Range(0,3).All(i=>h.Distance(b.Car(i))>=4)), "reinforcements");
+Check(b.Enemies.Count==5 && b.Enemies.Any(b.Track.Contains) && b.Enemies.All(h=> Enumerable.Range(0,3).All(i=>b.Gap(i,h)>=3)), "reinforcements");
 Check(new Battle(new Rules()).Enemies.SequenceEqual(new Battle(new Rules()).Enemies),"reproducibility");
 b=Empty();
-b.Enemies.Add(b.Track[9]);
-b.Plan(1,b.Track[9]);
+b.Enemies.Add(b.Track[8]);
+b.Plan(1,b.Track[8]);
 b.Resolve().ToList();
-Check(b.Shot.Last().Equals(b.Track[9]) && b.Hp[0]==24 && b.Enemies.Count==0,"over engine");
+Check(b.Shot.Last().Equals(b.Track[8]) && b.Hp[0]==24 && b.Enemies.Count==0,"over engine");
 b=Empty();
-b.Enemies.AddRange(new[]{b.Track[9],b.Track[8].Step(1),b.Track[8].Step(5)});
+b.Enemies.AddRange(new[]{b.Track[8],b.Track[8].Step(1),b.Track[8].Step(5)});
 b.Resolve().ToList();
-Check(b.Hp[0]==21 && b.Enemies.Count==0,"full width crush");
+Check(b.Enemies.Count==2 && !b.Enemies.Contains(b.Track[8]),"only front cell crushed");
 int wins=0;
 for (int seed=0;seed<50;seed++)
 {
