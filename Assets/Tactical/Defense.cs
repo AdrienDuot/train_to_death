@@ -27,8 +27,8 @@ namespace Tactical
 
         void OnValidate()
         {
-            settings.width = Mathf.Max(7,settings.width);
-            settings.height = Mathf.Max(16,settings.height);
+            settings.width = Mathf.Max(9,settings.width);
+            settings.height = Mathf.Max(21,settings.height);
             settings.engine = Mathf.Max(1,settings.engine);
             settings.wagon = Mathf.Max(1,settings.wagon);
             settings.range = Mathf.Max(1,settings.range);
@@ -119,7 +119,7 @@ namespace Tactical
             selected = 0;
             hover = null;
             pan = Vector3.zero;
-            cam.orthographicSize = 8;
+            cam.orthographicSize = 13;
             tiles.Clear();
             creatures.Clear();
             for (int x=0; x<settings.width; x++)
@@ -145,7 +145,18 @@ namespace Tactical
             for (int i=0; i<3; i++)
             {
                 cars[i] = Model(i==0 ? engine : wagon,board);
+                cars[i].localScale = new Vector3(2.45f,1.75f,2.45f);
                 cars[i].SetPositionAndRotation(World(game.Car(i)),Heading(i));
+                decks[i] = new GameObject("Plateforme").transform;
+                decks[i].SetParent(board);
+                for (int d=0; d<7; d++)
+                {
+                    var pad = new GameObject("Plaque",typeof(MeshFilter),typeof(MeshRenderer));
+                    pad.transform.SetParent(decks[i],false);
+                    pad.transform.localPosition = Vector3.up*.23f + (d==6 ? Vector3.zero : World(new Hex(0,0).Step(d)));
+                    pad.GetComponent<MeshFilter>().sharedMesh = prism;
+                    plates[i,d] = pad.GetComponent<Renderer>();
+                }
                 if (i>0) guns[i] = Model(ballista,cars[i]);
             }
             Sync();
@@ -155,7 +166,7 @@ namespace Tactical
 
         Quaternion Heading(int i)
         {
-            int n = game.Head-i;
+            int n = game.Index(i);
             if (n==game.Track.Count-1) n--;
             return Face(World(game.Track[n+1])-World(game.Track[n]));
         }
@@ -206,7 +217,21 @@ namespace Tactical
             if (selected!=0) tiles[game.Car(selected)].sharedMaterial = paints["Focus"];
         }
 
-        void Follow() => transform.position = cars[0].position + pan - transform.forward*45;
+        readonly Transform[] decks = new Transform[3];
+        readonly Renderer[,] plates = new Renderer[3,7];
+
+        // Keep the seven floor plates aligned with the grid as the body turns.
+        void LateUpdate()
+        {
+            for (int i=0; i<3; i++)
+            {
+                decks[i].position = cars[i].position;
+                var paint = paints[i==0 ? "Red" : selected==i ? "Focus" : "Dark"];
+                for (int d=0; d<7; d++) plates[i,d].sharedMaterial = paint;
+            }
+        }
+
+        void Follow() => transform.position = cars[1].position + pan - transform.forward*45;
         float Scale => Mathf.Min(1,Screen.height/390f,Screen.width/600f);
         void Update()
         {
@@ -246,7 +271,7 @@ namespace Tactical
             if (hover.HasValue && mouse.leftButton.wasPressedThisFrame)
             {
                 int i = game.At(hover.Value);
-                if (i>0 && game.Hp[i]>0) selected = i;
+                if (i>0 && i!=selected && game.Hp[i]>0) selected = i;
                 else if (Direction()>=0 && game.Plan(selected,Direction())) selected = 0;
                 changed = true;
             }
@@ -277,13 +302,13 @@ namespace Tactical
                 if (phase==Phase.Tir)
                 {
                     var path = game.Shot;
-                    var start = World(path[0])+Vector3.up*.83f;
+                    var start = World(path[0])+Vector3.up*1.48f;
                     var end = World(path.Last())+Vector3.up*.83f;
                     if (path.Length<2) continue;
                     var bolt = Block(start,Face(end-start),new Vector3(.16f,.16f,.53f),"Gold");
                     for (float t=0; t<1; t+=Time.deltaTime/(.11f*path.Length))
                     {
-                        bolt.position = Vector3.Lerp(start,end,t);
+                        bolt.position = Vector3.Lerp(start,end,t) + Vector3.up*(6*t*(1-t));
                         yield return null;
                     }
                     Destroy(bolt.gameObject);
@@ -296,7 +321,7 @@ namespace Tactical
                     {
                         for (int i=0; i<3; i++)
                         {
-                            cars[i].position = Vector3.Lerp(World(game.Track[game.Head-i-1]),World(game.Car(i)),t);
+                            cars[i].position = Vector3.Lerp(World(game.Track[game.Index(i)-1]),World(game.Car(i)),t);
                             cars[i].rotation = Quaternion.Slerp(old[i],Heading(i),t);
                         }
                         yield return null;
@@ -320,7 +345,7 @@ namespace Tactical
             GUILayout.BeginArea(new Rect(23,20,198,334));
             GUILayout.Label("<b>TRAIN TO DEATH</b>");
             GUILayout.Label($"Tour {game.Turn}    /    {game.State}");
-            GUILayout.Label($"Parcours   {game.Head-2} / {game.Track.Count-3}     •     {game.Enemies.Count} monstres");
+            GUILayout.Label($"Parcours   {game.Head-Battle.StartIndex} / {game.Track.Count-1-Battle.StartIndex}     •     {game.Enemies.Count} monstres");
             GUILayout.Space(6);
             GUILayout.Label($"Locomotive     {game.Hp[0]} PV");
             GUI.enabled = game.State==Phase.Planification;

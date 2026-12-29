@@ -434,14 +434,14 @@ MonoBehaviour:
   settings:
     width: 15
     height: 25
-    seed: 29
-    initial: 4
-    wave: 2
+    seed: 31
+    initial: 12
+    wave: 5
     interval: 2
     clearance: 3
-    engine: 10
-    wagon: 5
-    range: 4
+    engine: 24
+    wagon: 10
+    range: 7
     collision: 1
     attack: 1
   engine: {fileID: 100, guid: 37b590c0b6744b4392641feec6b44ceb, type: 3}

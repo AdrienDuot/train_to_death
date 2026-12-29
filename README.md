@@ -16,20 +16,29 @@ SampleScene et la liste des scènes du build restent inchangées.
 - Clic droit ou « Passer le tir » annule l'ordre de la baliste sélectionnée.
   Sans ordre, elle passe automatiquement.
 - Espace ou « Terminer le tour » verrouille les choix. B1 tire avant B2.
-  Le premier monstre ou élément du convoi arrête le projectile après au plus quatre cases.
+  Les tirs portent à sept cases du centre. Ils survolent la locomotive et le wagon tireur. Le premier monstre ou l’autre wagon, même détruit, arrête le projectile.
 - Molette pour zoomer, flèches pour décaler le suivi, C pour recentrer.
   « Recommencer » réinitialise aussi une partie en cours de résolution.
 
-Atteindre la case verte avec la locomotive en vie. Une collision frontale coûte
-1 PV. Les épaves restent attachées et bloquent les tirs. Les monstres attaquent
-ou avancent après le convoi. Deux renforts apparaissent tous les deux tours.
+Chaque élément couvre son centre et ses six voisins. Les centres sont espacés
+de trois pas sur les rails. Cliquer sur une des sept cases pour choisir un wagon.
+La caméra suit le wagon central.
+
+Atteindre la case verte avec la locomotive en vie. Elle démarre à 24 PV et
+perd 1 PV par ennemi écrasé sur sa largeur. Chaque wagon a 10 PV. Les wagons
+écrasent aussi les ennemis qui se glissent sur leurs flancs sans coût en PV.
+Les épaves restent attachées. Les monstres attaquent au contact du bord ou
+avancent après le convoi. Ils peuvent emprunter les rails.
+
+La partie commence avec 12 monstres. Cinq autres arrivent tous les deux tours.
+Chaque groupe privilégie une apparition sur les rails si une case convient.
 
 ## Réglages et tests
 
 Hors mode Play, sélectionner Main Camera puis Defense > Settings. Le parcours
-fixe impose au moins 7 colonnes et 16 rangées. Les apparitions alternent entre
-gauche et droite, à 3–6 cases par défaut, et sont ignorées si aucune case ne convient.
-La graine 29 permet de comparer une partie passive à une défense active.
+fixe impose au moins 9 colonnes et 21 rangées. Les apparitions alternent entre
+gauche et droite, à 3–6 cases du bord du convoi par défaut, et sont ignorées si aucune case ne convient.
+La graine 31 permet de comparer une partie passive à une défense active.
 
 Avec le SDK .NET 8, exécuter depuis la racine
 

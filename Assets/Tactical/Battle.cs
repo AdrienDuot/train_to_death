@@ -28,9 +28,9 @@ namespace Tactical
     [Serializable]
     public class Rules
     {
-        public int width = 15, height = 25, seed = 29;
-        public int initial = 4, wave = 2, interval = 2, clearance = 3;
-        public int engine = 10, wagon = 5, range = 4, collision = 1, attack = 1;
+        public int width = 15, height = 25, seed = 31;
+        public int initial = 12, wave = 5, interval = 2, clearance = 3;
+        public int engine = 24, wagon = 10, range = 7, collision = 1, attack = 1;
     }
 
     public enum Phase { Planification, Validation, Tir, Convoi, Monstres, Renforts, Bilan, Victoire, Défaite }
@@ -43,15 +43,17 @@ namespace Tactical
         public readonly List<Hex> Enemies = new List<Hex>();
         public readonly int[] Hp;
         public readonly int[] Aim = { -1, -1, -1 };
-        public int Head { get; private set; } = 2;
+        public const int StartIndex = 7;
+        public int Head { get; private set; } = StartIndex;
+        public int Index(int i) => Head - 3*i;
         public int Turn { get; private set; } = 1;
         public Phase State { get; private set; }
         public Hex[] Shot { get; private set; }
-        public Hex Car(int i) => Track[Head-i];
+        public Hex Car(int i) => Track[Index(i)];
         public bool Inside(Hex h) => h.Q >= 0 && h.Q < rules.width && h.Row >= 0 && h.Row < rules.height;
         public int At(Hex h)
         {
-            for (int i=0; i<3; i++) if (Car(i).Equals(h)) return i;
+            for (int i=0; i<3; i++) if (Car(i).Distance(h)<=1) return i;
             return -1;
         }
 
@@ -66,13 +68,13 @@ namespace Tactical
             {
                 for (int i=0; i<length; i++) Track.Add(p = p.Step(direction));
             }
-            Run(0,4);
+            Run(0,9);
             Run(1,2);
             Run(0,3);
             Run(5,4);
             Run(0,3);
             Run(1,2);
-            Run(0,rules.height-1-p.Row);
+            Run(0,rules.height-2-p.Row);
             Spawn(rules.initial);
         }
 
@@ -83,7 +85,7 @@ namespace Tactical
                 Hex h = Car(car).Step(d,n);
                 if (!Inside(h)) yield break;
                 yield return h;
-                if (At(h)>=0 || Enemies.Contains(h)) yield break;
+                if ((At(h)>0 && At(h)!=car) || Enemies.Contains(h)) yield break;
             }
         }
 
@@ -101,17 +103,19 @@ namespace Tactical
                 var options = new List<Hex>();
                 for (int y=0; y<rules.height; y++)
                 {
-                    int rail = Track.First(h=>h.Row==y).Q;
+                    int rail = Track.First(h=>h.Row==Math.Min(y,Track.Last().Row)).Q;
                     for (int x=0; x<rules.width; x++)
                     {
-                        if ((x-rail)*(i%2==0 ? -1 : 1)<=0) continue;
                         var h = Hex.Cell(x,y);
-                        if (Track.Contains(h) || Enemies.Contains(h)) continue;
-                        int distance = Enumerable.Range(0,3).Min(j=>Car(j).Distance(h));
+                        bool onRail = Track.Contains(h);
+                        if (i==0 ? !onRail : onRail || (x-rail)*(i%2==0 ? -1 : 1)<=0) continue;
+                        if (Enemies.Contains(h)) continue;
+                        int distance = Enumerable.Range(0,3).Min(j=>Car(j).Distance(h))-1;
                         if (distance>=Math.Max(1,rules.clearance) && distance<=Math.Max(6,rules.clearance))
                             options.Add(h);
                     }
                 }
+                if (options.Count==0 && i==0) count++;
                 if (options.Count>0) Enemies.Add(options[random.Next(options.Count)]);
             }
         }
@@ -130,7 +134,7 @@ namespace Tactical
                     var h = node.cell.Step(d);
                     if (!Inside(h) || At(h)>=0 || !seen.Add(h)) continue;
                     var first = node.cell.Equals(start) ? h : node.first;
-                    if (h.Distance(target)==1) return first;
+                    if (h.Distance(target)==2) return first;
                     queue.Enqueue((h,first));
                 }
             }
@@ -144,7 +148,7 @@ namespace Tactical
                 Hex h = Enemies[i];
                 int target = Enumerable.Range(0,3).Where(j=>Hp[j]>0)
                     .OrderBy(j=>h.Distance(Car(j))).First();
-                if (h.Distance(Car(target))==1)
+                if (h.Distance(Car(target))==2)
                     Hp[target] = Math.Max(0,Hp[target]-rules.attack);
                 else Enemies[i] = Approach(h,Car(target));
             }
@@ -162,10 +166,13 @@ namespace Tactical
                 Enemies.Remove(Shot.Last());
                 Aim[i] = -1;
             }
-            if (Enemies.Remove(Track[Head+1])) Hp[0] = Math.Max(0,Hp[0]-rules.collision);
+            int crushed = Enemies.RemoveAll(h=>h.Distance(Track[Head+1])<=1);
+            Hp[0] = Math.Max(0,Hp[0]-crushed*rules.collision);
             if (Hp[0]>0)
             {
                 Head++;
+                // A wagon can sweep a flank that the engine cleared earlier.
+                Enemies.RemoveAll(h=>At(h)>0);
                 yield return State = Phase.Convoi;
                 Act();
                 yield return State = Phase.Monstres;
