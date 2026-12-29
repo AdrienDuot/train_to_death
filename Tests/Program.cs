@@ -16,23 +16,57 @@ Check(axes.Select(d=>center.Step(d)).Distinct().Count()==6 &&
     axes.All(d=>center.Step(d).Distance(center)==1 && center.Step(d).Step((d+3)%6).Equals(center)), "neighbors");
 Check(b.Track.All(b.Inside) && b.Track.Distinct().Count()==b.Track.Count, "route");
 for (int i=0;i<8;i++) b.Resolve().ToList();
-Check(axes.All(d=>b.Ray(1,d).First().Equals(b.Car(1).Step(d))),"axes");
-Check(!b.Plan(1,6) && b.Plan(1,1) && b.Plan(1,2),"edit aim");
+Check(axes.All(d=>b.Ray(1,b.Car(1).Step(d,2)).ElementAt(1).Equals(b.Car(1).Step(d))),"axes");
+Check(!b.Plan(1,b.Car(1).Step(0,8)) && b.Plan(1,b.Car(1).Step(1)) && b.Plan(1,b.Car(1).Step(2)),"edit aim");
+var origin=b.Car(1);
+var paths=0;
+for(int x=0;x<15;x++)
+for(int y=0;y<25;y++)
+{
+    var h=Hex.Cell(x,y);
+    double dx=1.5*(x-origin.Q), dz=Math.Sqrt(3)*(h.R-origin.R+.5*(x-origin.Q));
+    bool valid=dx*dx+dz*dz<=147.000001;
+    if (b.InRange(1,h)!=valid) throw new Exception("disk");
+    if (!valid) continue;
+    var path=b.Ray(1,h).ToArray();
+    if (!path.First().Equals(origin) || !path.Last().Equals(h)) throw new Exception("endpoints");
+    // Sample nearest centres in world space, retaining ties along shared edges.
+    var sampled=new System.Collections.Generic.HashSet<Hex>();
+    for(int k=0;k<256;k++)
+    {
+        double t=(k+.5)/256;
+        int q=(int)Math.Floor(t*(h.Q-origin.Q)), r=(int)Math.Floor(t*(h.R-origin.R));
+        double best=double.MaxValue;
+        var nearest=new System.Collections.Generic.List<Hex>();
+        for(int u=q;u<=q+1;u++)
+        for(int v=r;v<=r+1;v++)
+        {
+            double dist=Math.Pow(dx*t-1.5*u,2)+Math.Pow(dz*t-Math.Sqrt(3)*(v+.5*u),2);
+            if(dist<best-1e-9) { best=dist; nearest.Clear(); }
+            if(Math.Abs(dist-best)<1e-9) nearest.Add(new Hex(origin.Q+u,origin.R+v));
+        }
+        sampled.UnionWith(nearest.Where(b.Inside));
+    }
+    if(!sampled.SetEquals(path)) throw new Exception("trajectory");
+    paths++;
+}
+Console.WriteLine($"Hex: {paths} trajectories OK");
 var phases = b.Resolve().GetEnumerator();
 phases.MoveNext();
-Check(!b.Plan(1,0) && !b.Resolve().Any(),"lock");
+Check(!b.Plan(1,null) && !b.Resolve().Any(),"lock");
 int shots=0;
 while (phases.MoveNext()) if (phases.Current==Tir) shots++;
-Check(shots==1 && b.Aim[1]==-1,"single shot");
+Check(shots==1 && !b.Aim[1].HasValue,"single shot");
 b=Empty();
-Check(b.Ray(2,0).Count()==2 && b.Ray(1,1).Count()==7,"train and range");
-var near=b.Car(1).Step(1,2);
-var far=b.Car(1).Step(1,3);
-b.Enemies.AddRange(new[]{near,far});
-b.Plan(1,1);
+Check(b.Ray(2,b.Car(2).Step(0,7)).Count()==8 && !b.Ray(1,b.Car(1).Step(0,8)).Any(),"train and range");
+var near=b.Car(1).Step(1,2).Step(0);
+var far=b.Car(1).Step(1,4).Step(0,2);
+var beyond=far.Step(1);
+b.Enemies.AddRange(new[]{near,far,beyond});
+b.Plan(1,far);
 var firing=b.Resolve().GetEnumerator();
 while (firing.MoveNext() && firing.Current!=Convoi) {}
-Check(b.Shot.Last().Equals(near) && b.Enemies.SequenceEqual(new[]{far}),"first hit");
+Check(b.Shot.Last().Equals(far) && b.Enemies.SequenceEqual(new[]{beyond}),"off-axis piercing stops at target");
 b=Empty();
 b.Enemies.Add(b.Track[9]);
 b.Resolve().ToList();
@@ -48,7 +82,7 @@ for (int car=0;car<3;car++)
 }
 b=Empty();
 b.Hp[1]=b.Hp[2]=0;
-Check(!b.Plan(1,1) && !b.Plan(2,0),"wrecks");
+Check(!b.Plan(1,near) && !b.Plan(2,near),"wrecks");
 while (b.State==Planification)
 {
     var cells = Enumerable.Range(0,3).SelectMany(i=>axes.Select(d=>b.Car(i).Step(d)).Append(b.Car(i))).ToArray();
@@ -76,7 +110,7 @@ Check(b.Enemies.Count==5 && b.Enemies.Any(b.Track.Contains) && b.Enemies.All(h=>
 Check(new Battle(new Rules()).Enemies.SequenceEqual(new Battle(new Rules()).Enemies),"reproducibility");
 b=Empty();
 b.Enemies.Add(b.Track[9]);
-b.Plan(1,0);
+b.Plan(1,b.Track[9]);
 b.Resolve().ToList();
 Check(b.Shot.Last().Equals(b.Track[9]) && b.Hp[0]==24 && b.Enemies.Count==0,"over engine");
 b=Empty();
@@ -90,8 +124,8 @@ for (int seed=0;seed<50;seed++)
     while (b.State==Planification)
     {
         for (int i=1;i<=2;i++)
-            foreach (int d in axes)
-                if (b.Ray(i,d).Any(b.Enemies.Contains)) { b.Plan(i,d); break; }
+            foreach (var h in b.Enemies.OrderByDescending(h=>h.Row))
+                if (b.Plan(i,h)) break;
         foreach (var phase in b.Resolve())
             if (b.Enemies.Distinct().Count()!=b.Enemies.Count || b.Enemies.Any(h=>!b.Inside(h)||b.At(h)>=0))
                 throw new Exception("overlap "+seed);
@@ -104,6 +138,6 @@ for (int seed=0;seed<50;seed++)
 Console.WriteLine("50 simulations, no overlaps, wins: "+wins);
 b=new Battle(new Rules());
 Check(b.Head==7 && b.Turn==1 && b.State==Planification && b.Hp.Sum()==44 &&
-    b.Aim.All(d=>d==-1) && b.Enemies.Count==12,"fresh game");
+    b.Aim.All(d=>!d.HasValue) && b.Enemies.Count==12,"fresh game");
 
 SquareTests.Run();

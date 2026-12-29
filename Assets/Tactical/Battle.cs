@@ -42,7 +42,7 @@ namespace Tactical
         public readonly List<Hex> Track = new List<Hex>();
         public readonly List<Hex> Enemies = new List<Hex>();
         public readonly int[] Hp;
-        public readonly int[] Aim = { -1, -1, -1 };
+        public readonly Hex?[] Aim = new Hex?[3];
         public const int StartIndex = 7;
         public int Head { get; private set; } = StartIndex;
         public int Index(int i) => Head - 3*i;
@@ -78,21 +78,49 @@ namespace Tactical
             Spawn(rules.initial);
         }
 
-        public IEnumerable<Hex> Ray(int car, int d)
+        public bool InRange(int car, Hex target)
         {
-            for (int n=1; n<=rules.range; n++)
-            {
-                Hex h = Car(car).Step(d,n);
-                if (!Inside(h)) yield break;
-                yield return h;
-                if ((At(h)>0 && At(h)!=car) || Enemies.Contains(h)) yield break;
-            }
+            int q=target.Q-Car(car).Q, r=target.R-Car(car).R;
+            // Squared Euclidean distance in units of neighbouring centre spacing.
+            return Inside(target) && q*q+q*r+r*r<=rules.range*rules.range;
         }
 
-        public bool Plan(int car, int d)
+        // Clip a segment against the three pairs of parallel hex sides.
+        // A shared edge counts for both cells, an isolated vertex for neither.
+        static bool Clip(int slope, int offset, ref double enter, ref double exit)
         {
-            if (State!=Phase.Planification || car<1 || car>2 || Hp[car]<=0 || d< -1 || d>5) return false;
-            Aim[car] = d;
+            if (slope==0) return Math.Abs(offset)<=1;
+            double a=(offset-1)/(double)slope, b=(offset+1)/(double)slope;
+            enter=Math.Max(enter,Math.Min(a,b));
+            exit=Math.Min(exit,Math.Max(a,b));
+            return enter<exit;
+        }
+
+        public IEnumerable<Hex> Ray(int car, Hex target)
+        {
+            if (!InRange(car,target)) yield break;
+            var origin=Car(car);
+            int dq=target.Q-origin.Q, dr=target.R-origin.R;
+            var hits=new List<(double time, Hex cell)>();
+            for (int q=Math.Min(0,dq);q<=Math.Max(0,dq);q++)
+            for (int r=Math.Min(0,dr);r<=Math.Max(0,dr);r++)
+            {
+                var cell=new Hex(origin.Q+q,origin.R+r);
+                if (!Inside(cell)) continue;
+                double enter=0, exit=1;
+                if (Clip(2*dq+dr,2*q+r,ref enter,ref exit) &&
+                    Clip(dq+2*dr,q+2*r,ref enter,ref exit) &&
+                    Clip(dq-dr,q-r,ref enter,ref exit))
+                    hits.Add((enter,cell));
+            }
+            foreach (var hit in hits.OrderBy(h=>h.time)) yield return hit.cell;
+        }
+
+        public bool Plan(int car, Hex? target)
+        {
+            if (State!=Phase.Planification || car<1 || car>2 || Hp[car]<=0) return false;
+            if (target.HasValue && !InRange(car,target.Value)) return false;
+            Aim[car]=target;
             return true;
         }
 
@@ -160,11 +188,11 @@ namespace Tactical
             yield return State = Phase.Validation;
             for (int i=1; i<=2; i++)
             {
-                if (Hp[i]<=0 || Aim[i]<0) continue;
-                Shot = new[] {Car(i)}.Concat(Ray(i,Aim[i])).ToArray();
+                if (Hp[i]<=0 || !Aim[i].HasValue) continue;
+                Shot = Ray(i,Aim[i].Value).ToArray();
                 yield return State = Phase.Tir;
-                Enemies.Remove(Shot.Last());
-                Aim[i] = -1;
+                Enemies.RemoveAll(h=>Shot.Contains(h));
+                Aim[i] = null;
             }
             int crushed = Enemies.RemoveAll(h=>h.Distance(Track[Head+1])<=1);
             Hp[0] = Math.Max(0,Hp[0]-crushed*rules.collision);

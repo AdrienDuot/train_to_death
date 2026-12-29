@@ -183,38 +183,38 @@ namespace Tactical
             for (int i=1; i<=2; i++) guns[i].gameObject.SetActive(game.Hp[i]>0);
         }
 
-        int Direction()
-        {
-            if (selected!=0 && hover.HasValue)
-                for (int d=0; d<6; d++)
-                    if (game.Ray(selected,d).Contains(hover.Value)) return d;
-            return -1;
-        }
+        bool CanAim => selected!=0 && hover.HasValue && game.InRange(selected,hover.Value);
 
         void Highlight()
         {
-            foreach (var pair in tiles) pair.Value.sharedMaterial = paints["Ground"];
-            foreach (var h in game.Track) tiles[h].sharedMaterial = paints["Path"];
-            tiles[game.Track.Last()].sharedMaterial = paints["Goal"];
-            void Mark(int i,int d,string color)
+            foreach (var pair in tiles)
             {
-                foreach (var h in game.Ray(i,d)) tiles[h].sharedMaterial = paints[color];
+                var h = pair.Key;
+                string color = game.Track.Contains(h) ? "Path" : "Ground";
+                if (game.Track.Last().Distance(h)==0) color="Goal";
+                if (selected!=0 && game.InRange(selected,h)) color="Axis";
+                pair.Value.sharedMaterial = paints[color];
             }
-            if (selected!=0)
+            var lit = new HashSet<Hex>();
+            void Mark(int i,Hex target,string color)
             {
-                for (int d=0; d<6; d++) Mark(selected,d,"Axis");
-                tiles[game.Car(selected)].sharedMaterial = paints["Focus"];
+                foreach (var h in game.Ray(i,target))
+                {
+                    tiles[h].sharedMaterial = paints[color];
+                    lit.Add(h);
+                }
             }
-            for (int i=1; i<=2; i++)
+            for (int i=1;i<=2;i++)
             {
-                int d = game.Aim[i];
-                if (d>=0) Mark(i,d,"Orange");
-                guns[i].rotation = d<0 ? cars[i].rotation : Face(World(game.Car(i).Step(d))-World(game.Car(i)));
+                var target = game.Aim[i];
+                if (target.HasValue) Mark(i,target.Value,"Orange");
+                if (i==selected && CanAim) target=hover;
+                guns[i].rotation = target.HasValue && !target.Value.Equals(game.Car(i)) ? Face(World(target.Value)-World(game.Car(i))) : cars[i].rotation;
             }
-            int preview = Direction();
-            if (preview>=0) Mark(selected,preview,"Gold");
+            if (CanAim) Mark(selected,hover.Value,"Gold");
             if (hover.HasValue) tiles[hover.Value].sharedMaterial = paints["Steel"];
-            if (selected!=0) tiles[game.Car(selected)].sharedMaterial = paints["Focus"];
+            for (int i=0;i<creatures.Count;i++)
+                creatures[i].localScale = Vector3.one*(lit.Contains(game.Enemies[i]) ? 1.35f : 1f);
         }
 
         readonly Transform[] decks = new Transform[3];
@@ -271,8 +271,8 @@ namespace Tactical
             if (hover.HasValue && mouse.leftButton.wasPressedThisFrame)
             {
                 int i = game.At(hover.Value);
-                if (i>0 && i!=selected && game.Hp[i]>0) selected = i;
-                else if (Direction()>=0 && game.Plan(selected,Direction())) selected = 0;
+                if (CanAim && game.Plan(selected,hover)) selected = 0;
+                else if (i>0 && game.Hp[i]>0) selected = i;
                 changed = true;
             }
             if (changed) Highlight();
@@ -280,7 +280,7 @@ namespace Tactical
 
         void Pass()
         {
-            game.Plan(selected,-1);
+            game.Plan(selected,null);
             selected = 0;
             Highlight();
         }
@@ -306,7 +306,7 @@ namespace Tactical
                     var end = World(path.Last())+Vector3.up*.83f;
                     if (path.Length<2) continue;
                     var bolt = Block(start,Face(end-start),new Vector3(.16f,.16f,.53f),"Gold");
-                    for (float t=0; t<1; t+=Time.deltaTime/(.11f*path.Length))
+                    for (float t=0; t<1; t+=Time.deltaTime/(.11f*Vector3.Distance(start,end)/Root3))
                     {
                         bolt.position = Vector3.Lerp(start,end,t) + Vector3.up*(6*t*(1-t));
                         yield return null;
@@ -351,7 +351,8 @@ namespace Tactical
             GUI.enabled = game.State==Phase.Planification;
             for (int i=1; i<=2; i++)
             {
-                string status = game.Hp[i]==0 ? "Épave" : game.Aim[i]<0 ? "Passe" : "Tir "+new[]{"N","NE","SE","S","SO","NO"}[game.Aim[i]];
+                var aim = game.Aim[i];
+                string status = game.Hp[i]==0 ? "Épave" : !aim.HasValue ? "Passe" : $"Tir ({aim.Value.Q+1}, {aim.Value.Row+1})";
                 GUI.backgroundColor = selected==i ? Color.cyan : Color.white;
                 if (GUILayout.Button($"B{i}     {game.Hp[i]} PV      {status}",GUILayout.Height(27)) && game.Hp[i]>0)
                 { selected=i; Highlight(); }
@@ -366,7 +367,7 @@ namespace Tactical
             GUI.backgroundColor = Color.white;
             if (GUILayout.Button("Recommencer")) Restart();
             GUILayout.Label("Flèches · Molette · C recentre");
-            GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Clique sur un axe éclairé");
+            GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Vise dans le disque bleu");
             GUILayout.EndArea();
             if (game.State==Phase.Victoire || game.State==Phase.Défaite)
                 GUI.Box(new Rect(Screen.width/Scale/2-90,40,180,56),$"<size=26>{game.State}</size>");

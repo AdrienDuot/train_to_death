@@ -34,12 +34,16 @@ SampleScene et la liste des scènes du build restent inchangées.
 ## Commandes
 
 - Cliquer sur B1, B2 ou le wagon correspondant. La case cyan indique la sélection.
-- Survoler un axe bleu clair pour voir le trajet en jaune. Cliquer pour programmer
-  le tir en orange. Sélectionner à nouveau le wagon pour modifier le tir.
+- Survoler une case du disque bleu pour voir le trajet en jaune. Cliquer pour
+  programmer le tir en orange. Les monstres sur le trajet grossissent.
+  Utiliser B1 ou B2 pour changer de baliste pendant la visée.
 - Clic droit ou « Passer le tir » annule l'ordre de la baliste sélectionnée.
   Sans ordre, elle passe automatiquement.
 - Espace ou « Terminer le tour » verrouille les choix. B1 tire avant B2.
-  Les tirs portent à sept cases du centre. Ils survolent la locomotive et le wagon tireur. Le premier monstre ou l’autre wagon, même détruit, arrête le projectile.
+  La portée circulaire vaut sept intervalles entre centres voisins. Le tir
+  survole les alliés et élimine tous les ennemis traversés jusqu’au centre
+  de la case choisie. Un tir qui longe une arête touche les deux hexagones.
+  Un simple contact avec un sommet ne compte pas.
 - Molette pour zoomer, flèches pour décaler le suivi, C pour recentrer.
   « Recommencer » réinitialise aussi une partie en cours de résolution.
 
@@ -68,7 +72,7 @@ Avec le SDK .NET 8, exécuter depuis la racine
     dotnet run --project Tests -c Release
 
 Le programme compile Battle.cs et SquareBattle.cs et vérifie les règles sans Unity. Pour
-chaque graine de 0 à 49, il joue avec le premier axe qui rencontre un monstre
+chaque graine de 0 à 49, il vise le monstre à portée le plus haut sur la carte
 puis sans tirer. Les contrôles de superposition à chaque phase portent sur les
 parties avec tirs. Ces tests ne couvrent ni l'import Unity ni Defense.cs.
 
