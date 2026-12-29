@@ -30,3 +30,7 @@ Assets/_Recovery.meta
 .claude/settings.local.json
 # Python
 __pycache__/
+
+# Standalone simulation tests
+Tests/bin/
+Tests/obj/

@@ -431,6 +431,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a50717c6d7394799abc33bd843efabef, type: 3}
   m_Name:
   m_EditorClassIdentifier:
+  settings:
+    width: 15
+    height: 25
+    seed: 29
+    initial: 4
+    wave: 2
+    interval: 2
+    clearance: 3
+    engine: 10
+    wagon: 5
+    range: 4
+    collision: 1
+    attack: 1
   engine: {fileID: 100, guid: 37b590c0b6744b4392641feec6b44ceb, type: 3}
   wagon: {fileID: 100, guid: 6fe05d5deede421789611942649694ad, type: 3}
   ballista: {fileID: 100, guid: 5e5d4e0deaf14b63bdf7c7aac229706b, type: 3}

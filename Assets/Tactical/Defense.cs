@@ -313,8 +313,9 @@ namespace Tactical
         {
             if (game==null) return;
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale,Scale,1));
-            GUI.backgroundColor = new Color(.09f,.15f,.23f,1);
-            GUI.Box(new Rect(10,10,224,350),"");
+            GUI.color = new Color(.04f,.07f,.11f,.94f);
+            GUI.DrawTexture(new Rect(10,10,224,350),Texture2D.whiteTexture);
+            GUI.color = Color.white;
             GUI.backgroundColor = Color.white;
             GUILayout.BeginArea(new Rect(23,20,198,334));
             GUILayout.Label("<b>TRAIN TO DEATH</b>");

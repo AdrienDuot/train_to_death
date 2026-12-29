@@ -4,10 +4,13 @@ using System.Linq;
 
 namespace Tactical
 {
-    public readonly struct Hex
+    public readonly struct Hex : IEquatable<Hex>
     {
         public readonly int Q, R;
         public Hex(int q, int r) { Q = q; R = r; }
+        public bool Equals(Hex other) => Q==other.Q && R==other.R;
+        public override bool Equals(object obj) => obj is Hex h && Equals(h);
+        public override int GetHashCode() => unchecked(Q*397 ^ R);
         public int Row => R + (Q >> 1);
         public static Hex Cell(int x, int y) => new Hex(x, y - (x >> 1));
         static readonly Hex[] Axes = {
@@ -25,7 +28,7 @@ namespace Tactical
     [Serializable]
     public class Rules
     {
-        public int width = 15, height = 25, seed = 42;
+        public int width = 15, height = 25, seed = 29;
         public int initial = 4, wave = 2, interval = 2, clearance = 3;
         public int engine = 10, wagon = 5, range = 4, collision = 1, attack = 1;
     }
