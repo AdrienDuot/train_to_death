@@ -1,0 +1,32 @@
+# Unity
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+[Rr]ecordings/
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.booproj
+*.svd
+.DS_Store
+# Sauvegardes automatiques de récupération Unity
+Assets/_Recovery/
+Assets/_Recovery.meta
+# Captures de l'éditeur (à déplacer vers .devtool/features/captures/)
+[Aa]ssets/Captures/
+[Aa]ssets/Captures.meta
+# Verrou de l'éditeur Unity
+.devtool/.unity-editor.lock/
+# Réglages locaux de Claude Code
+.claude/settings.local.json
+# Python
+__pycache__/
