@@ -1,0 +1,18 @@
+---
+id: "ttd-08-apparitions"
+status: "todo"
+priority: "medium"
+assignee: null
+epic: null
+dueDate: null
+created: "2026-12-31T02:19:30.911Z"
+modified: "2026-12-31T02:19:30.911Z"
+completedAt: null
+labels: []
+order: "a08"
+---
+# Vagues, nids et cadavres
+
+Créer apparitions par bord, nids destructibles et vagues scénarisées. Ajouter cadavres temporaires, consommation et interactions. Éviter les gains infinis.
+
+Référence : [document de conception](../../Docs/06-Bestiaire.md)

@@ -1,0 +1,18 @@
+---
+id: "ttd-15-biomasse"
+status: "todo"
+priority: "medium"
+assignee: null
+epic: null
+dueDate: null
+created: "2026-12-31T02:19:30.911Z"
+modified: "2026-12-31T02:19:30.911Z"
+completedAt: null
+labels: []
+order: "a15"
+---
+# Biomasse et niveaux de wagons
+
+Définir les gains et dépenses de biomasse, les niveaux de wagons et le rendement de digestion. Équilibrer les risques de boucle.
+
+Référence : [document de conception](../../Docs/08-Economie.md)

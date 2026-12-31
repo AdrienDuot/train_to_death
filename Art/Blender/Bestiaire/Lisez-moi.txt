@@ -1,0 +1,21 @@
+STORMHEAVEN   /   BESTIAIRE
+
+Chaque ennemi possède un fichier .blend, un .glb et un portrait .jpg.
+Les cadrages de la planche sont indépendants. Les tailles sont indicatives.
+
+Le Rampant     • Huit pattes articulées et une poche dorsale.
+Le Traqueur    • Bras allongés, mains griffues et queue.
+Le Fouisseur   • Huit anneaux mobiles et une gueule à deux rangées de dents.
+Le Cuirassé    • Quatre membres massifs et une armure osseuse.
+Le Cracheur    • Six pattes, des poches incandescentes et une mandibule mobile.
+
+Les scènes Blender incluent l’éclairage, la caméra et un sol de présentation.
+Pour changer la pose, sélectionner l’armature dans Squelette et utiliser le mode Pose.
+Les pièces sont rattachées rigidement à leur os. Les amplitudes de mouvement et les
+chevauchements restent à ajuster pour les animations définitives.
+Les modèles sont livrés sans animation, sans décor de combat et sans projectile.
+Pour le Fouisseur, le premier anneau est à l’arrière du corps.
+
+Les fichiers GLB contiennent le modèle et son squelette, sans studio.
+Pour une intégration dans Unity, utiliser un importateur glTF avec prise en charge
+des armatures et des matériaux émissifs. Utiliser un rig générique.

@@ -1,0 +1,18 @@
+---
+id: "ttd-13-experience"
+status: "todo"
+priority: "medium"
+assignee: null
+epic: null
+dueDate: null
+created: "2026-12-31T02:19:30.911Z"
+modified: "2026-12-31T02:19:30.911Z"
+completedAt: null
+labels: []
+order: "a13"
+---
+# Expérience et récompenses
+
+Attribuer expérience commune, trois offres aléatoires et environ dix niveaux par carte. Filtrer les offres inutilisables et attribuer les compétences au wagon choisi.
+
+Référence : [document de conception](../../Docs/05-Progression.md)
