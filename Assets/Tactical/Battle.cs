@@ -28,6 +28,7 @@ namespace Tactical
     [Serializable]
     public class Rules
     {
+        public int startingWagons = 2;
         public int width = 15, height = 25, seed = 31;
         public int initial = 12, wave = 5, interval = 2, clearance = 3;
         public int engine = 24, wagon = 10, range = 7, collision = 1, attack = 1;
@@ -42,9 +43,12 @@ namespace Tactical
         public readonly List<Hex> Track = new List<Hex>();
         public readonly List<Hex> Enemies = new List<Hex>();
         public readonly int[] Hp;
-        public readonly Hex?[] Aim = new Hex?[3];
+        public readonly Hex?[] Aim;
+        public const int MaxWagons = 5;
+        public int CarCount { get; private set; }
+        public int DepartureIndex { get; }
         public const int StartIndex = 7;
-        public int Head { get; private set; } = StartIndex;
+        public int Head { get; private set; }
         public int Index(int i) => Head - 2*i;
         public int Turn { get; private set; } = 1;
         public Phase State { get; private set; }
@@ -59,7 +63,7 @@ namespace Tactical
         public bool Inside(Hex h) => h.Q >= 0 && h.Q < rules.width && h.Row >= 0 && h.Row < rules.height;
         public int At(Hex h)
         {
-            for (int i=0; i<3; i++) if (Gap(i,h)==0) return i;
+            for (int i=0; i<CarCount; i++) if (Gap(i,h)==0) return i;
             return -1;
         }
 
@@ -67,14 +71,19 @@ namespace Tactical
         {
             rules = settings;
             random = new Random(rules.seed);
-            Hp = new[] {rules.engine, rules.wagon, rules.wagon};
+            CarCount = 1 + Math.Max(0, Math.Min(MaxWagons, rules.startingWagons));
+            DepartureIndex = Math.Max(StartIndex, 2*CarCount-1);
+            Head = DepartureIndex;
+            Hp = Enumerable.Repeat(rules.wagon, CarCount).ToArray();
+            Hp[0] = rules.engine;
+            Aim = new Hex?[CarCount];
             Hex p = Hex.Cell(rules.width/2, 0);
             Track.Add(p);
             void Run(int direction, int length)
             {
                 for (int i=0; i<length; i++) Track.Add(p = p.Step(direction));
             }
-            Run(0,9);
+            Run(0, DepartureIndex+2);
             Run(1,2);
             Run(0,3);
             Run(5,4);
@@ -130,7 +139,7 @@ namespace Tactical
 
         public bool Plan(int car, Hex? target)
         {
-            if (State!=Phase.Planification || car<1 || car>2 || Hp[car]<=0) return false;
+            if (State!=Phase.Planification || car<1 || car>=CarCount || Hp[car]<=0) return false;
             if (target.HasValue && !InRange(car,target.Value)) return false;
             Aim[car]=target;
             return true;
@@ -150,7 +159,7 @@ namespace Tactical
                         bool onRail = Track.Contains(h);
                         if (i==0 ? !onRail : onRail || (x-rail)*(i%2==0 ? -1 : 1)<=0) continue;
                         if (Enemies.Contains(h)) continue;
-                        int distance = Enumerable.Range(0,3).Min(j=>Gap(j,h));
+                        int distance = Enumerable.Range(0,CarCount).Min(j=>Gap(j,h));
                         if (distance>=Math.Max(1,rules.clearance) && distance<=Math.Max(6,rules.clearance))
                             options.Add(h);
                     }
@@ -186,10 +195,21 @@ namespace Tactical
             for (int i=0; i<Enemies.Count && Hp[0]>0; i++)
             {
                 Hex h = Enemies[i];
-                int target = Enumerable.Range(0,3).Where(j=>Hp[j]>0)
+                int target = Enumerable.Range(0,CarCount).Where(j=>Hp[j]>0)
                     .OrderBy(j=>Gap(j,h)).First();
                 if (Gap(target,h)==1)
+                {
                     Hp[target] = Math.Max(0,Hp[target]-rules.attack);
+                    if (target>0 && Hp[target]==0)
+                    {
+                        for (int car=target; car<CarCount; car++)
+                        {
+                            Hp[car]=0;
+                            Aim[car]=null;
+                        }
+                        CarCount=target;
+                    }
+                }
                 else Enemies[i] = Approach(h,target);
             }
         }
@@ -198,7 +218,7 @@ namespace Tactical
         {
             if (State!=Phase.Planification) yield break;
             yield return State = Phase.Validation;
-            for (int i=1; i<=2; i++)
+            for (int i=1; i<CarCount; i++)
             {
                 if (Hp[i]<=0 || !Aim[i].HasValue) continue;
                 Shooter = i;

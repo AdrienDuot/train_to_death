@@ -13,7 +13,7 @@ namespace Tactical
         Battle game;
         Camera cam;
         Transform board;
-        readonly Transform[] cars = new Transform[3], guns = new Transform[3];
+        readonly Transform[] cars = new Transform[Battle.MaxWagons+1], guns = new Transform[Battle.MaxWagons+1];
         readonly Dictionary<Hex,Renderer> tiles = new Dictionary<Hex,Renderer>();
         readonly Dictionary<string,Material> paints = new Dictionary<string,Material>();
         readonly List<Transform> creatures = new List<Transform>();
@@ -28,7 +28,8 @@ namespace Tactical
         void OnValidate()
         {
             settings.width = Mathf.Max(9,settings.width);
-            settings.height = Mathf.Max(21,settings.height);
+            settings.startingWagons = Mathf.Clamp(settings.startingWagons,0,Battle.MaxWagons);
+            settings.height = Mathf.Max(2+Mathf.Max(19,2*settings.startingWagons+11),settings.height);
             settings.engine = Mathf.Max(1,settings.engine);
             settings.wagon = Mathf.Max(1,settings.wagon);
             settings.range = Mathf.Max(1,settings.range);
@@ -142,7 +143,7 @@ namespace Tactical
                 foreach (int side in new[]{-1,1})
                     Block(mid+rot*new Vector3(side*.32f,.08f,0),rot,new Vector3(.10f,.1f,2.12f),"Steel");
             }
-            for (int i=0; i<3; i++)
+            for (int i=0; i<game.CarCount; i++)
             {
                 cars[i] = Model(i==0 ? engine : wagon,board);
                 cars[i].localScale = new Vector3(1.32f,1.35f,2.05f);
@@ -185,7 +186,13 @@ namespace Tactical
             }
             while (creatures.Count<game.Enemies.Count) creatures.Add(Model(monster,board));
             for (int i=0; i<creatures.Count; i++) creatures[i].position = World(game.Enemies[i]);
-            for (int i=1; i<=2; i++) guns[i].gameObject.SetActive(game.Hp[i]>0);
+            if (selected>=game.CarCount) selected=0;
+            for (int i=game.CarCount; i<cars.Length; i++)
+            {
+                if (cars[i]) cars[i].gameObject.SetActive(false);
+                if (decks[i]) decks[i].gameObject.SetActive(false);
+                if (guns[i]) guns[i].gameObject.SetActive(false);
+            }
         }
 
         bool CanAim => selected!=0 && hover.HasValue && game.InRange(selected,hover.Value);
@@ -209,7 +216,7 @@ namespace Tactical
                     lit.Add(h);
                 }
             }
-            for (int i=1;i<=2;i++)
+            for (int i=1;i<game.CarCount;i++)
             {
                 var target = game.Aim[i];
                 if (target.HasValue) Mark(i,target.Value,"Orange");
@@ -222,12 +229,12 @@ namespace Tactical
                 creatures[i].localScale = Vector3.one*(lit.Contains(game.Enemies[i]) ? 1.35f : 1f);
         }
 
-        readonly Transform[] decks = new Transform[3];
-        readonly Renderer[,] plates = new Renderer[3,2];
+        readonly Transform[] decks = new Transform[Battle.MaxWagons+1];
+        readonly Renderer[,] plates = new Renderer[Battle.MaxWagons+1,2];
 
         void LateUpdate()
         {
-            for (int i=0; i<3; i++)
+            for (int i=0; i<game.CarCount; i++)
             {
                 decks[i].SetPositionAndRotation(cars[i].position,cars[i].rotation);
                 if (i>0)
@@ -240,8 +247,8 @@ namespace Tactical
             }
         }
 
-        void Follow() => transform.position = cars[1].position + pan - transform.forward*45;
-        float Scale => Mathf.Min(1,Screen.height/390f,Screen.width/600f);
+        void Follow() => transform.position = cars[Mathf.Min(1,game.CarCount-1)].position + pan - transform.forward*45;
+        float Scale => Mathf.Min(1,Screen.height/490f,Screen.width/600f);
         void Update()
         {
             var k = Keyboard.current;
@@ -260,7 +267,7 @@ namespace Tactical
             if (mouse==null) return;
             Vector2 cursor = mouse.position.ReadValue();
             Hex? next = null;
-            if (cursor.x>240*Scale || Screen.height-cursor.y>365*Scale)
+            if (cursor.x>240*Scale || Screen.height-cursor.y>465*Scale)
             {
                 var ray = cam.ScreenPointToRay(cursor);
                 if (new Plane(Vector3.up,0).Raycast(ray,out float t))
@@ -325,17 +332,17 @@ namespace Tactical
                 else if (phase==Phase.Convoi)
                 {
                     Highlight();
-                    var old = cars.Select(c=>c.rotation).ToArray();
+                    var old = cars.Take(game.CarCount).Select(c=>c.rotation).ToArray();
                     for (float t=0; t<1; t+=Time.deltaTime/.46f)
                     {
-                        for (int i=0; i<3; i++)
+                        for (int i=0; i<game.CarCount; i++)
                         {
                             cars[i].position = Vector3.Lerp(Centre(i,-1),Centre(i),t);
                             cars[i].rotation = Quaternion.Slerp(old[i],Heading(i),t);
                         }
                         yield return null;
                     }
-                    for (int i=0; i<3; i++) cars[i].SetPositionAndRotation(Centre(i),Heading(i));
+                    for (int i=0; i<game.CarCount; i++) cars[i].SetPositionAndRotation(Centre(i),Heading(i));
                 }
                 else yield return new WaitForSeconds(.16f);
             }
@@ -348,17 +355,17 @@ namespace Tactical
             if (game==null) return;
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale,Scale,1));
             GUI.color = new Color(.04f,.07f,.11f,.94f);
-            GUI.DrawTexture(new Rect(10,10,224,350),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(10,10,224,450),Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.backgroundColor = Color.white;
-            GUILayout.BeginArea(new Rect(23,20,198,334));
+            GUILayout.BeginArea(new Rect(23,20,198,434));
             GUILayout.Label("<b>TRAIN TO DEATH</b>");
             GUILayout.Label($"Tour {game.Turn}    /    {game.State}");
-            GUILayout.Label($"Parcours   {game.Head-Battle.StartIndex} / {game.Track.Count-1-Battle.StartIndex}     •     {game.Enemies.Count} monstres");
+            GUILayout.Label($"Parcours   {game.Head-game.DepartureIndex} / {game.Track.Count-1-game.DepartureIndex}     •     {game.Enemies.Count} monstres");
             GUILayout.Space(6);
             GUILayout.Label($"Locomotive     {game.Hp[0]} PV");
             GUI.enabled = game.State==Phase.Planification;
-            for (int i=1; i<=2; i++)
+            for (int i=1; i<game.CarCount; i++)
             {
                 var aim = game.Aim[i];
                 string status = game.Hp[i]==0 ? "Épave" : !aim.HasValue ? "Passe" : $"Tir ({aim.Value.Q+1}, {aim.Value.Row+1})";

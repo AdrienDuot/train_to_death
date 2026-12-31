@@ -149,3 +149,31 @@ Check(b.Head==7 && b.Turn==1 && b.State==Planification && b.Hp.Sum()==44 &&
     b.Aim.All(d=>!d.HasValue) && b.Enemies.Count==12,"fresh game");
 
 SquareTests.Run();
+
+var full = new Battle(new Rules { startingWagons=5, initial=0, wave=0 });
+while (full.State==Planification)
+{
+    var occupied=Enumerable.Range(0,full.CarCount)
+        .SelectMany(i=>new[]{full.Car(i),full.Rear(i)}).ToArray();
+    if (full.CarCount!=6 || occupied.Distinct().Count()!=12 ||
+        occupied.Any(h=>!full.Inside(h)))
+        throw new Exception("five-wagon occupancy");
+    full.Resolve().ToList();
+}
+Check(full.State==Victoire,"five wagons through all bends");
+
+foreach (int broken in new[]{3,1})
+{
+    var convoy=new Battle(new Rules { startingWagons=5, initial=0, wave=0 });
+    for (int i=broken;i<convoy.CarCount;i++)
+        if (!convoy.Plan(i,convoy.Car(i))) throw new Exception("prepare wagon shot");
+    convoy.Hp[broken]=1;
+    var next=convoy.Track[convoy.Index(broken)+1];
+    convoy.Enemies.Add(next.Step(2));
+    convoy.Resolve().ToList();
+    Check(convoy.CarCount==broken && convoy.Hp.Skip(broken).All(hp=>hp==0) &&
+        !convoy.Plan(broken,next) && convoy.At(next)==-1,"cascade at wagon "+broken);
+    convoy.Enemies.Clear();
+    while (convoy.State==Planification) convoy.Resolve().ToList();
+    Check(convoy.State==Victoire,"continues after cascade at wagon "+broken);
+}
