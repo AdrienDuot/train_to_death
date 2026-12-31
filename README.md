@@ -31,15 +31,19 @@ Attendre la restauration des paquets URP et Input System. Ouvrir
 dans la vue Game. Le plateau est construit au lancement. La scène de démarrage
 SampleScene et la liste des scènes du build restent inchangées.
 
+## Commandes du prototype hexagonal
+
+Chaque wagon dispose de 2 PA et un tir coûte 1 PA. Cliquez sur un wagon puis sur une case à portée pour tirer immédiatement. Le tour se termine automatiquement quand tous les wagons encore attachés ont épuisé leurs PA. Le bouton ou Espace permet de terminer plus tôt. Avec la locomotive seule, utilisez le bouton ou Espace.
+
 ## Commandes
 
 - Cliquer sur B1, B2 ou le wagon correspondant. La case cyan indique la sélection.
 - Survoler une case du disque bleu pour voir le trajet en jaune. Cliquer pour
-  programmer le tir en orange. Les monstres sur le trajet grossissent.
+  tirer immédiatement. Les monstres sur le trajet grossissent.
   Utiliser B1 ou B2 pour changer de baliste pendant la visée.
-- Clic droit ou « Passer le tir » annule l'ordre de la baliste sélectionnée.
+- Clic droit désélectionne la baliste.
   Sans ordre, elle passe automatiquement.
-- Espace ou « Terminer le tour » verrouille les choix. B1 tire avant B2.
+- Espace ou « Terminer le tour » fait avancer le train.
   La portée circulaire vaut sept intervalles entre centres voisins. Le tir
   survole les alliés et élimine tous les ennemis traversés jusqu’au centre
   de la case choisie. Un tir qui longe une arête touche les deux hexagones.

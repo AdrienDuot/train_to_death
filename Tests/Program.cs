@@ -17,7 +17,7 @@ Check(axes.Select(d=>center.Step(d)).Distinct().Count()==6 &&
 Check(b.Track.All(b.Inside) && b.Track.Distinct().Count()==b.Track.Count, "route");
 for (int i=0;i<8;i++) b.Resolve().ToList();
 Check(axes.All(d=>b.Ray(1,b.Car(1).Step(d,2)).Last().Equals(b.Car(1).Step(d,2))),"axes");
-Check(!b.Plan(1,b.Car(1).Step(0,8)) && b.Plan(1,b.Car(1).Step(1)) && b.Plan(1,b.Car(1).Step(2)),"edit aim");
+Check(!b.Fire(1,b.Car(1).Step(0,8)) && b.Fire(1,b.Car(1).Step(1)) && b.Fire(1,b.Car(1).Step(2)) && !b.Fire(1,b.Car(1)),"action points");
 var paths=0;
 var route=Empty();
 while (route.State==Planification)
@@ -61,17 +61,16 @@ while (route.State==Planification)
 Console.WriteLine($"Hex: {paths} trajectories OK");
 var phases = b.Resolve().GetEnumerator();
 phases.MoveNext();
-Check(!b.Plan(1,null) && !b.Resolve().Any(),"lock");
-int shots=0;
-while (phases.MoveNext()) if (phases.Current==Tir) shots++;
-Check(shots==1 && !b.Aim[1].HasValue,"single shot");
+Check(!b.Fire(1,b.Car(1)) && !b.Resolve().Any(),"lock");
+while (phases.MoveNext()) {}
+Check(b.ActionPoints[1]==2,"recharge");
 b=Empty();
 Check(b.Ray(2,b.Car(2).Step(0,6)).Count()==7 && !b.Ray(1,b.Car(1).Step(0,8)).Any(),"train and range");
 var near=b.Car(1).Step(1,2).Step(0);
 var far=b.Car(1).Step(1,4).Step(0,2);
 var beyond=far.Step(1);
 b.Enemies.AddRange(new[]{near,far,beyond});
-b.Plan(1,far);
+b.Fire(1,far);
 var firing=b.Resolve().GetEnumerator();
 while (firing.MoveNext() && firing.Current!=Convoi) {}
 Check(b.Shot.Last().Equals(far) && b.Enemies.SequenceEqual(new[]{beyond}),"off-axis piercing stops at target");
@@ -90,7 +89,7 @@ for (int car=0;car<3;car++)
 }
 b=Empty();
 b.Hp[1]=b.Hp[2]=0;
-Check(!b.Plan(1,near) && !b.Plan(2,near),"wrecks");
+Check(!b.Fire(1,near) && !b.Fire(2,near),"wrecks");
 while (b.State==Planification)
 {
     var cells = Enumerable.Range(0,3).SelectMany(i=>new[]{b.Car(i),b.Rear(i)}).ToArray();
@@ -118,7 +117,7 @@ Check(b.Enemies.Count==5 && b.Enemies.Any(b.Track.Contains) && b.Enemies.All(h=>
 Check(new Battle(new Rules()).Enemies.SequenceEqual(new Battle(new Rules()).Enemies),"reproducibility");
 b=Empty();
 b.Enemies.Add(b.Track[8]);
-b.Plan(1,b.Track[8]);
+b.Fire(1,b.Track[8]);
 b.Resolve().ToList();
 Check(b.Shot.Last().Equals(b.Track[8]) && b.Hp[0]==24 && b.Enemies.Count==0,"over engine");
 b=Empty();
@@ -133,7 +132,7 @@ for (int seed=0;seed<50;seed++)
     {
         for (int i=1;i<=2;i++)
             foreach (var h in b.Enemies.OrderByDescending(h=>h.Row))
-                if (b.Plan(i,h)) break;
+                if (b.Fire(i,h)) break;
         foreach (var phase in b.Resolve())
             if (b.Enemies.Distinct().Count()!=b.Enemies.Count || b.Enemies.Any(h=>!b.Inside(h)||b.At(h)>=0))
                 throw new Exception("overlap "+seed);
@@ -146,7 +145,7 @@ for (int seed=0;seed<50;seed++)
 Console.WriteLine("50 simulations, no overlaps, wins: "+wins);
 b=new Battle(new Rules());
 Check(b.Head==7 && b.Turn==1 && b.State==Planification && b.Hp.Sum()==44 &&
-    b.Aim.All(d=>!d.HasValue) && b.Enemies.Count==12,"fresh game");
+    b.ActionPoints.Skip(1).All(d=>d==2) && b.Enemies.Count==12,"fresh game");
 
 SquareTests.Run();
 
@@ -166,14 +165,28 @@ foreach (int broken in new[]{3,1})
 {
     var convoy=new Battle(new Rules { startingWagons=5, initial=0, wave=0 });
     for (int i=broken;i<convoy.CarCount;i++)
-        if (!convoy.Plan(i,convoy.Car(i))) throw new Exception("prepare wagon shot");
+        if (!convoy.Fire(i,convoy.Car(i))) throw new Exception("prepare wagon shot");
     convoy.Hp[broken]=1;
     var next=convoy.Track[convoy.Index(broken)+1];
     convoy.Enemies.Add(next.Step(2));
     convoy.Resolve().ToList();
     Check(convoy.CarCount==broken && convoy.Hp.Skip(broken).All(hp=>hp==0) &&
-        !convoy.Plan(broken,next) && convoy.At(next)==-1,"cascade at wagon "+broken);
+        !convoy.Fire(broken,next) && convoy.At(next)==-1,"cascade at wagon "+broken);
     convoy.Enemies.Clear();
     while (convoy.State==Planification) convoy.Resolve().ToList();
     Check(convoy.State==Victoire,"continues after cascade at wagon "+broken);
 }
+
+var actions = new Battle(new Rules { initial=0, wave=0 });
+var victim = actions.Car(1).Step(1,2);
+actions.Enemies.Add(victim);
+Check(actions.Fire(1,victim) && !actions.Enemies.Contains(victim) &&
+    actions.ActionPoints[1]==1 && actions.ActionPoints[2]==2, "immediate independent shot");
+Check(actions.Fire(1,victim) && !actions.Fire(1,victim) && actions.CanAct,
+    "exhaustion does not block other wagon");
+Check(actions.Fire(2,actions.Car(2)) && actions.Fire(2,actions.Car(2)) &&
+    !actions.CanAct, "all wagons exhausted");
+var headBeforeActions=actions.Head;
+actions.Resolve().ToList();
+Check(actions.Head==headBeforeActions+1 && actions.ActionPoints[1]==2 &&
+    actions.ActionPoints[2]==2 && actions.CanAct, "turn reset");

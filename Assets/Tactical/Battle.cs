@@ -43,7 +43,8 @@ namespace Tactical
         public readonly List<Hex> Track = new List<Hex>();
         public readonly List<Hex> Enemies = new List<Hex>();
         public readonly int[] Hp;
-        public readonly Hex?[] Aim;
+        public readonly int[] ActionPoints;
+        public int MaxActionPoints = 2;
         public const int MaxWagons = 5;
         public int CarCount { get; private set; }
         public int DepartureIndex { get; }
@@ -76,7 +77,8 @@ namespace Tactical
             Head = DepartureIndex;
             Hp = Enumerable.Repeat(rules.wagon, CarCount).ToArray();
             Hp[0] = rules.engine;
-            Aim = new Hex?[CarCount];
+            ActionPoints = new int[CarCount];
+            RestoreActions();
             Hex p = Hex.Cell(rules.width/2, 0);
             Track.Add(p);
             void Run(int direction, int length)
@@ -137,11 +139,22 @@ namespace Tactical
             foreach (var hit in hits.OrderBy(h=>h.time)) yield return hit.cell;
         }
 
-        public bool Plan(int car, Hex? target)
+        void RestoreActions()
         {
-            if (State!=Phase.Planification || car<1 || car>=CarCount || Hp[car]<=0) return false;
-            if (target.HasValue && !InRange(car,target.Value)) return false;
-            Aim[car]=target;
+            for (int car=1; car<CarCount; car++) ActionPoints[car]=MaxActionPoints;
+        }
+
+        public bool CanAct => State==Phase.Planification &&
+            Enumerable.Range(1,CarCount-1).Any(car=>Hp[car]>0 && ActionPoints[car]>0);
+
+        public bool Fire(int car, Hex target)
+        {
+            if (State!=Phase.Planification || car<1 || car>=CarCount ||
+                Hp[car]<=0 || ActionPoints[car]<=0 || !InRange(car,target)) return false;
+            Shooter=car;
+            Shot=Ray(car,target).ToArray();
+            ActionPoints[car]--;
+            Enemies.RemoveAll(h=>Shot.Contains(h));
             return true;
         }
 
@@ -205,7 +218,7 @@ namespace Tactical
                         for (int car=target; car<CarCount; car++)
                         {
                             Hp[car]=0;
-                            Aim[car]=null;
+                            ActionPoints[car]=0;
                         }
                         CarCount=target;
                     }
@@ -218,15 +231,6 @@ namespace Tactical
         {
             if (State!=Phase.Planification) yield break;
             yield return State = Phase.Validation;
-            for (int i=1; i<CarCount; i++)
-            {
-                if (Hp[i]<=0 || !Aim[i].HasValue) continue;
-                Shooter = i;
-                Shot = Ray(i,Aim[i].Value).ToArray();
-                yield return State = Phase.Tir;
-                Enemies.RemoveAll(h=>Shot.Contains(h));
-                Aim[i] = null;
-            }
             int crushed = Enemies.RemoveAll(h=>h.Equals(Track[Head+1]));
             Hp[0] = Math.Max(0,Hp[0]-crushed*rules.collision);
             if (Hp[0]>0)
@@ -241,7 +245,7 @@ namespace Tactical
             yield return State = Phase.Bilan;
             if (Hp[0]==0) State = Phase.Défaite;
             else if (Head==Track.Count-1) State = Phase.Victoire;
-            else { Turn++; State = Phase.Planification; }
+            else { Turn++; RestoreActions(); State = Phase.Planification; }
         }
     }
 }

@@ -218,9 +218,7 @@ namespace Tactical
             }
             for (int i=1;i<game.CarCount;i++)
             {
-                var target = game.Aim[i];
-                if (target.HasValue) Mark(i,target.Value,"Orange");
-                if (i==selected && CanAim) target=hover;
+                Hex? target = i==selected && CanAim ? hover : null;
                 guns[i].rotation = target.HasValue ? Face(World(target.Value)-Centre(i)) : cars[i].rotation;
             }
             if (CanAim) Mark(selected,hover.Value,"Gold");
@@ -287,7 +285,11 @@ namespace Tactical
             if (hover.HasValue && mouse.leftButton.wasPressedThisFrame)
             {
                 int i = game.At(hover.Value);
-                if (CanAim && game.Plan(selected,hover)) selected = 0;
+                if (CanAim && game.Fire(selected,hover.Value))
+                {
+                    Sync();
+                    if (!game.CanAct) { EndTurn(); return; }
+                }
                 else if (i>0 && game.Hp[i]>0) selected = i;
                 changed = true;
             }
@@ -296,7 +298,6 @@ namespace Tactical
 
         void Pass()
         {
-            game.Plan(selected,null);
             selected = 0;
             Highlight();
         }
@@ -367,15 +368,14 @@ namespace Tactical
             GUI.enabled = game.State==Phase.Planification;
             for (int i=1; i<game.CarCount; i++)
             {
-                var aim = game.Aim[i];
-                string status = game.Hp[i]==0 ? "Épave" : !aim.HasValue ? "Passe" : $"Tir ({aim.Value.Q+1}, {aim.Value.Row+1})";
+                string status = $"{game.ActionPoints[i]} PA";
                 GUI.backgroundColor = selected==i ? Color.cyan : Color.white;
                 if (GUILayout.Button($"B{i}     {game.Hp[i]} PV      {status}",GUILayout.Height(27)) && game.Hp[i]>0)
                 { selected=i; Highlight(); }
             }
             GUI.backgroundColor = Color.white;
             GUI.enabled = selected!=0 && game.State==Phase.Planification;
-            if (GUILayout.Button("Passer le tir  ·  clic droit")) Pass();
+            if (GUILayout.Button("Désélectionner · clic droit")) Pass();
             GUI.enabled = game.State==Phase.Planification;
             GUI.backgroundColor = new Color(1,.67f,.21f);
             if (GUILayout.Button("Terminer le tour  ·  Espace",GUILayout.Height(32))) EndTurn();
