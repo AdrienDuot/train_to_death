@@ -267,6 +267,8 @@ namespace Tactical
             if (k!=null)
             {
                 if (k.cKey.wasPressedThisFrame) pan = Vector3.zero;
+                float rotation = k.eKey.ReadValue()-k.qKey.ReadValue();
+                if (rotation!=0) transform.rotation = Quaternion.Euler(61, transform.eulerAngles.y+rotation*90*Time.deltaTime, 0);
                 pan += new Vector3(k.rightArrowKey.ReadValue()-k.leftArrowKey.ReadValue(),0,
                     k.upArrowKey.ReadValue()-k.downArrowKey.ReadValue())*Time.deltaTime*12;
             }
@@ -380,6 +382,7 @@ namespace Tactical
             GUILayout.Space(6);
             GUILayout.Label($"Locomotive     {game.Hp[0]} PV");
             GUILayout.Label($"Niveau {game.Level}   XP {game.Experience}/{game.Level*5}");
+            GUILayout.Label($"Biomasse {game.Biomass}");
             GUI.enabled = game.State==Phase.Planification && game.UltimateCharge>=5 && !game.UltimateUsed;
             if (GUILayout.Button($"Onde de choc · {game.UltimateCharge}/5"))
             {
@@ -389,15 +392,19 @@ namespace Tactical
             GUI.enabled = game.State==Phase.Planification;
             for (int i=1; i<game.CarCount; i++)
             {
-                string status = $"{game.ActionPoints[i]} PA";
+                string status = $"{game.ActionPoints[i]}/{game.MaximumActions[i]} PA";
                 GUI.backgroundColor = selected==i ? Color.cyan : Color.white;
-                if (GUILayout.Button($"B{i}     {game.Hp[i]} PV      {status}",GUILayout.Height(27)) && game.Hp[i]>0)
+                if (GUILayout.Button($"B{i}   {game.Hp[i]}/{game.MaximumHealth[i]} PV   {status}",GUILayout.Height(27)) && game.Hp[i]>0)
                 { selected=i; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; Highlight(); }
             }
             GUI.backgroundColor = Color.white;
             GUI.enabled = selected!=0 && game.State==Phase.Planification;
             if (selected!=0)
             {
+                GUI.enabled=game.PendingRewards==0 && game.Biomass>=game.WagonLevelCost(selected);
+                if (GUILayout.Button($"Niveau wagon {game.WagonLevels[selected]} · {game.WagonLevelCost(selected)} biomasse"))
+                    game.UpgradeWagon(selected);
+                GUI.enabled=game.State==Phase.Planification && game.PendingRewards==0;
                 foreach (BallistaSkill option in System.Enum.GetValues(typeof(BallistaSkill)))
                 {
                     if (!game.Supports(selected,option)) continue;
@@ -428,7 +435,8 @@ namespace Tactical
                         offer==Upgrade.WagonRepair ? "Wagon : +5 PV" :
                         offer==Upgrade.Triple ? "Apprendre triple tir" :
                         offer==Upgrade.Explosif ? "Apprendre trait explosif" : "Apprendre flaque corrosive";
-                    GUI.enabled=!wagon || selected>0 && (!newSkill || game.CanReceive(selected,offer));
+                    GUI.enabled=!wagon || selected>0 && (!newSkill || game.CanReceive(selected,offer)) &&
+                        (offer!=Upgrade.WagonRepair || game.Hp[selected]<game.MaximumHealth[selected]);
                     if (GUILayout.Button(label) && game.ChooseUpgrade(i,selected))
                     {
                         Sync(); Highlight();
@@ -440,7 +448,7 @@ namespace Tactical
                 if (selected==0 && game.CarCount>1) GUILayout.Label("Sélectionne un wagon pour ses bonus");
             }
             if (GUILayout.Button("Recommencer")) Restart();
-            GUILayout.Label("Flèches · Molette · C recentre");
+            GUILayout.Label("Flèches · Q/E tourne · Molette · C");
             GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Vise dans le disque bleu");
             GUILayout.EndArea();
             if (game.State==Phase.Victoire || game.State==Phase.Défaite)

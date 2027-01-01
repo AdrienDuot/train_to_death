@@ -18,3 +18,5 @@ Placer convoi et PA en haut à gauche, compétences en bas à gauche et fin du t
 Référence : [document de conception](../../Docs/12-Interface.md)
 
 Aperçu des zones de danger avec Maj, PA et jauge expérimentale de l’ultime. La disposition finale reste à réaliser.
+
+PV et PA maximums, biomasse et coût de niveau ajoutés à l’interface prototype.

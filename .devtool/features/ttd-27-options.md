@@ -1,6 +1,6 @@
 ---
 id: "ttd-27-options"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a27"
 Ajouter commandes, audio, affichage, lisibilité et réglages de caméra. Vérifier la lisibilité des alertes et la navigation.
 
 Référence : [document de conception](../../Docs/12-Interface.md)
+
+Rotation libre de la caméra avec Q et E ajoutée. Les menus et réglages restent à développer.

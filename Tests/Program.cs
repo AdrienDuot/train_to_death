@@ -299,3 +299,21 @@ for (int i=0;i<5;i++)
 Check(alone.Offers.Count==3 && alone.Offers.Distinct().Count()==3 &&
     alone.Offers.All(o=>o==Upgrade.Hull || o==Upgrade.Repair || o==Upgrade.Vitality),
     "solo rewards remain distinct and usable");
+var economy = new Battle(new Rules { initial=0, wave=0, allSkillsForTesting=true });
+var spray = economy.Car(2).Step(1,3);
+economy.Enemies.AddRange(economy.Affected(2,spray,BallistaSkill.Crachat).Where(h=>economy.At(h)<0).Take(4));
+int kills=economy.Enemies.Count;
+Check(economy.Fire(2,spray,BallistaSkill.Crachat) && economy.Biomass==kills,
+    "biomass awarded once per defeated enemy");
+int oldHealth=economy.MaximumHealth[1];
+Check(economy.UpgradeWagon(1) && economy.Biomass==kills-3 &&
+    economy.WagonLevels[1]==1 && economy.MaximumHealth[1]==oldHealth+2,
+    "wagon biomass upgrade");
+Check(!economy.UpgradeWagon(0) && !economy.UpgradeWagon(1),
+    "invalid or unaffordable upgrades rejected");
+var healOffers = new Battle(new Rules {initial=0,wave=0,allSkillsForTesting=true});
+var rewardTarget=healOffers.Car(2).Step(1,3);
+healOffers.Enemies.AddRange(healOffers.Affected(2,rewardTarget,BallistaSkill.Crachat).Where(h=>healOffers.At(h)<0).Take(5));
+healOffers.Fire(2,rewardTarget,BallistaSkill.Crachat);
+Check(healOffers.PendingRewards>0 && !healOffers.Offers.Contains(Upgrade.Repair) &&
+    !healOffers.Offers.Contains(Upgrade.WagonRepair), "no full-health healing offers");

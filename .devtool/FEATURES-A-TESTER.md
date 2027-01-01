@@ -9,7 +9,7 @@
 - [X] Utiliser les deux PA et observer la fin automatique du tour.
 - [X] Terminer un tour avec le bouton et avec Espace.
 - [ ] Vérifier le crachat d’acide de la chambre gastrique.
-- [X] Maintenir Maj pour afficher les cases de danger.
+- [ ] Maintenir Maj pour afficher les cases de danger.
 - [X] Charger et utiliser l’onde de choc de la locomotive.
 - [ ] Atteindre un niveau et choisir parmi trois récompenses.
 - [ ] Sélectionner un wagon pour lui attribuer un bonus de PV ou de PA.
@@ -18,10 +18,16 @@
 - [ ] Débloquer la flaque corrosive et vérifier sa durée de deux tours. -> pas de changement sur le terrain pour faire la flaque corrosive met la case en vert ou quelque chose de ce genre
 - [ ] Vérifier qu’une compétence ne peut être attribuée à un wagon incompatible.
 - [ ] Recommencer la partie et vérifier la réinitialisation des améliorations.
-- [X] Vérifier la victoire, la défaite, le zoom et le recentrage.
+- [ ] Vérifier la victoire, la défaite, le zoom et le recentrage.
 - [ ] Vérifier que le trait explosif s’arrête au premier ennemi et touche uniquement la zone jaune autour de lui.
 - [ ] Vérifier que les cases de la flaque restent vertes après le tir, y compris pendant la visée.
 - [ ] Vérifier que la flaque verte disparaît après ses deux phases ennemies.
 - [ ] Vérifier que le wagon gastrique vert se distingue de la baliste.
 - [ ] Avec la locomotive seule, vérifier que les trois récompenses proposées sont distinctes et utilisables.
 - [ ] Choisir une récompense sans fermer accidentellement une deuxième offre.
+- [ ] Éliminer des monstres et vérifier le gain de biomasse.
+- [ ] Dépenser trois biomasses pour augmenter les PV maximum d’un wagon.
+- [ ] Vérifier que le coût augmente au niveau suivant et que la dépense échoue sans fonds.
+- [ ] Vérifier que les récompenses ne proposent pas de soin quand tout le train est à pleine santé.
+- [ ] Tourner la caméra avec Q et E, puis recentrer avec C.
+- [ ] Vérifier que les PV et les PA maximums sont affichés pour chaque wagon.

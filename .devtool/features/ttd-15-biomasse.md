@@ -1,6 +1,6 @@
 ---
 id: "ttd-15-biomasse"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a15"
 Définir les gains et dépenses de biomasse, les niveaux de wagons et le rendement de digestion. Équilibrer les risques de boucle.
 
 Référence : [document de conception](../../Docs/08-Economie.md)
+
+Biomasse des éliminations et amélioration individuelle des PV ajoutées. Autres sources et économie de campagne à implémenter.

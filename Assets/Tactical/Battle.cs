@@ -57,6 +57,8 @@ namespace Tactical
         public int PendingRewards { get; private set; }
         public readonly Dictionary<Hex,int> Acid = new Dictionary<Hex,int>();
         public int Experience { get; private set; }
+        public int Biomass { get; private set; }
+        public readonly int[] WagonLevels;
         public bool Supports(int car, BallistaSkill skill) =>
             Compatible(car,skill) && learned[car].Contains(skill);
         public bool CanReceive(int car, Upgrade upgrade)
@@ -73,7 +75,7 @@ namespace Tactical
         public bool Compatible(int car, BallistaSkill skill) => car>0 && car<CarCount &&
             (IsGastric(car) ? skill==BallistaSkill.Crachat || skill==BallistaSkill.Flaque :
              skill==BallistaSkill.Trait || skill==BallistaSkill.Triple || skill==BallistaSkill.Explosif);
-        public int MaxActionPoints = 2;
+
         public const int MaxWagons = 5;
         public int CarCount { get; private set; }
         public int DepartureIndex { get; }
@@ -100,6 +102,9 @@ namespace Tactical
         public Battle(Rules settings)
         {
             rules = settings;
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            if (settings.width<9 || settings.height<21)
+                throw new ArgumentOutOfRangeException(nameof(settings), "La carte doit faire au moins 9 × 21 cases.");
             random = new Random(rules.seed);
             rewardRandom = new Random(unchecked(rules.seed ^ 0x39A74C1));
             CarCount = 1 + Math.Max(0, Math.Min(MaxWagons, rules.startingWagons));
@@ -108,6 +113,7 @@ namespace Tactical
             Hp = Enumerable.Repeat(rules.wagon, CarCount).ToArray();
             Hp[0] = rules.engine;
             ActionPoints = new int[CarCount];
+            WagonLevels = new int[CarCount];
             MaximumActions = Enumerable.Repeat(2,CarCount).ToArray();
             MaximumHealth = (int[])Hp.Clone();
             learned = new HashSet<BallistaSkill>[CarCount];
@@ -245,6 +251,7 @@ namespace Tactical
         void GainExperience(int amount)
         {
             Experience+=amount;
+            Biomass+=amount;
             while (Experience>=Level*5)
             {
                 Experience-=Level*5;
@@ -256,14 +263,19 @@ namespace Tactical
 
         void RollOffers()
         {
-            var pool = new List<Upgrade> { Upgrade.Hull, Upgrade.Repair, Upgrade.Vitality };
-            if (CarCount>1) pool.AddRange(new[] { Upgrade.WagonActions, Upgrade.WagonRepair, Upgrade.WagonHealth });
+            var pool = new List<Upgrade> { Upgrade.Hull, Upgrade.Vitality };
+            if (Hp[0]<MaximumHealth[0]) pool.Add(Upgrade.Repair);
+            if (CarCount>1)
+            {
+                pool.AddRange(new[] { Upgrade.WagonActions, Upgrade.WagonHealth });
+                if (Enumerable.Range(1,CarCount-1).Any(car=>Hp[car]<MaximumHealth[car])) pool.Add(Upgrade.WagonRepair);
+            }
             foreach (var upgrade in new[]{Upgrade.Triple, Upgrade.Explosif, Upgrade.Flaque})
                 if (Enumerable.Range(1,CarCount-1).Any(car=>CanReceive(car,upgrade))) pool.Add(upgrade);
             Offers.Clear();
             while (Offers.Count<3)
             {
-                if (pool.Count==0) pool.AddRange(new[] { Upgrade.Hull, Upgrade.Repair });
+                if (pool.Count==0) pool.Add(Upgrade.Repair);
                 int index=rewardRandom.Next(pool.Count);
                 Offers.Add(pool[index]);
                 pool.RemoveAt(index);
@@ -278,6 +290,7 @@ namespace Tactical
             bool wagon=skill || upgrade==Upgrade.WagonActions || upgrade==Upgrade.WagonRepair || upgrade==Upgrade.WagonHealth;
             if (skill && !CanReceive(car,upgrade)) return false;
             if (wagon && (car<1 || car>=CarCount)) return false;
+            if (upgrade==Upgrade.WagonRepair && Hp[car]>=MaximumHealth[car]) return false;
             switch (upgrade)
             {
                 case Upgrade.Triple: learned[car].Add(BallistaSkill.Triple); break;
@@ -293,6 +306,20 @@ namespace Tactical
             PendingRewards--;
             Offers.Clear();
             if (PendingRewards>0) RollOffers();
+            return true;
+        }
+
+        public int WagonLevelCost(int car) =>
+            car>0 && car<CarCount ? 3 + WagonLevels[car]*2 : int.MaxValue;
+
+        public bool UpgradeWagon(int car)
+        {
+            if (State!=Phase.Planification || PendingRewards>0 || car<1 || car>=CarCount ||
+                Biomass<WagonLevelCost(car)) return false;
+            Biomass-=WagonLevelCost(car);
+            WagonLevels[car]++;
+            MaximumHealth[car]+=2;
+            Hp[car]+=2;
             return true;
         }
 
