@@ -33,7 +33,7 @@ SampleScene et la liste des scènes du build restent inchangées.
 
 ## Commandes du prototype hexagonal
 
-Chaque wagon dispose de 2 PA et un tir coûte 1 PA. Cliquez sur un wagon puis sur une case à portée pour tirer immédiatement. Le tour se termine automatiquement quand tous les wagons encore attachés ont épuisé leurs PA. Le bouton ou Espace permet de terminer plus tôt. Avec la locomotive seule, utilisez le bouton ou Espace.
+Chaque wagon dispose de 2 PA. Le trait coûte 1 PA, le triple tir et le trait explosif coûtent 2 PA. Les trois attaques sont disponibles dès le départ pour les essais. Le triple tir porte à 4 cases et le trait explosif touche la cible et ses six voisins. Cliquez sur un wagon puis sur une case à portée pour tirer immédiatement. Le tour se termine automatiquement quand tous les wagons encore attachés ont épuisé leurs PA. Le bouton ou Espace permet de terminer plus tôt. Avec la locomotive seule, utilisez le bouton ou Espace.
 
 ## Commandes
 

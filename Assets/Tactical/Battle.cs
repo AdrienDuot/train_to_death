@@ -34,6 +34,8 @@ namespace Tactical
         public int engine = 24, wagon = 10, range = 7, collision = 1, attack = 1;
     }
 
+    public enum BallistaSkill { Trait, Triple, Explosif }
+
     public enum Phase { Planification, Validation, Tir, Convoi, Monstres, Renforts, Bilan, Victoire, Défaite }
 
     public class Battle
@@ -147,13 +149,43 @@ namespace Tactical
         public bool CanAct => State==Phase.Planification &&
             Enumerable.Range(1,CarCount-1).Any(car=>Hp[car]>0 && ActionPoints[car]>0);
 
-        public bool Fire(int car, Hex target)
+        public int Cost(BallistaSkill skill) => skill==BallistaSkill.Trait ? 1 : 2;
+
+        public bool CanTarget(int car, Hex target, BallistaSkill skill)
         {
-            if (State!=Phase.Planification || car<1 || car>=CarCount ||
-                Hp[car]<=0 || ActionPoints[car]<=0 || !InRange(car,target)) return false;
+            if (!Enum.IsDefined(typeof(BallistaSkill),skill) || car<1 || car>=CarCount || !InRange(car,target)) return false;
+            if (skill!=BallistaSkill.Triple) return true;
+            var centre=Midpoint2(car);
+            int q=2*target.Q-centre.Q, r=2*target.R-centre.R;
+            return q*q+q*r+r*r<=64;
+        }
+
+        public IEnumerable<Hex> Affected(int car, Hex target, BallistaSkill skill)
+        {
+            if (!CanTarget(car,target,skill)) return Enumerable.Empty<Hex>();
+            if (skill==BallistaSkill.Explosif)
+                return Enumerable.Range(0,6).Select(d=>target.Step(d)).Append(target).Where(Inside).Distinct();
+            if (skill==BallistaSkill.Trait) return Ray(car,target);
+            var centre=Midpoint2(car);
+            int dq=2*target.Q-centre.Q, dr=2*target.R-centre.R;
+            var candidates=Enumerable.Range(0,6).Select(d=>target.Step(d))
+                .Where(h=>CanTarget(car,h,skill)).ToArray();
+            int Cross(Hex h) => (h.Q-target.Q)*dr-(h.R-target.R)*dq;
+            var neighbours=new List<Hex>();
+            var left=candidates.Where(h=>Cross(h)>0).OrderBy(h=>Cross(h)).ToArray();
+            var right=candidates.Where(h=>Cross(h)<0).OrderBy(h=>-Cross(h)).ToArray();
+            if (left.Length>0) neighbours.Add(left[0]);
+            if (right.Length>0) neighbours.Add(right[0]);
+            return new[]{target}.Concat(neighbours).SelectMany(h=>Ray(car,h)).Distinct();
+        }
+
+        public bool Fire(int car, Hex target, BallistaSkill skill = BallistaSkill.Trait)
+        {
+            if (State!=Phase.Planification || !CanTarget(car,target,skill) ||
+                Hp[car]<=0 || ActionPoints[car]<Cost(skill)) return false;
             Shooter=car;
-            Shot=Ray(car,target).ToArray();
-            ActionPoints[car]--;
+            Shot=Affected(car,target,skill).ToArray();
+            ActionPoints[car]-=Cost(skill);
             Enemies.RemoveAll(h=>Shot.Contains(h));
             return true;
         }

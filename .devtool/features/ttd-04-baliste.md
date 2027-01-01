@@ -1,6 +1,6 @@
 ---
 id: "ttd-04-baliste"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a04"
 Implémenter trait osseux, triple tir et trait explosif. Régler leurs coûts, zones et dégâts.
 
 Référence : [document de conception](../../Docs/04-Combat.md)
+
+Les trois attaques sont disponibles pour les essais. Leurs paramètres et déblocages restent à équilibrer et à intégrer à la progression. Vérification Unity à effectuer.

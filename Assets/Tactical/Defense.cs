@@ -21,6 +21,7 @@ namespace Tactical
         Vector3 pan;
         Hex? hover;
         int selected;
+        BallistaSkill skill;
         const float Root3 = 1.7320508f;
         static Vector3 World(Hex h) => new Vector3(1.5f*h.Q,0,Root3*(h.R+.5f*h.Q));
         static Quaternion Face(Vector3 delta) => Quaternion.LookRotation(delta,Vector3.up);
@@ -195,7 +196,7 @@ namespace Tactical
             }
         }
 
-        bool CanAim => selected!=0 && hover.HasValue && game.InRange(selected,hover.Value);
+        bool CanAim => selected!=0 && hover.HasValue && game.CanTarget(selected,hover.Value,skill);
 
         void Highlight()
         {
@@ -204,13 +205,13 @@ namespace Tactical
                 var h = pair.Key;
                 string color = game.Track.Contains(h) ? "Path" : "Ground";
                 if (game.Track.Last().Distance(h)==0) color="Goal";
-                if (selected!=0 && game.InRange(selected,h)) color="Axis";
+                if (selected!=0 && game.CanTarget(selected,h,skill)) color="Axis";
                 pair.Value.sharedMaterial = paints[color];
             }
             var lit = new HashSet<Hex>();
             void Mark(int i,Hex target,string color)
             {
-                foreach (var h in game.Ray(i,target))
+                foreach (var h in game.Affected(i,target,skill))
                 {
                     tiles[h].sharedMaterial = paints[color];
                     lit.Add(h);
@@ -246,7 +247,7 @@ namespace Tactical
         }
 
         void Follow() => transform.position = cars[Mathf.Min(1,game.CarCount-1)].position + pan - transform.forward*45;
-        float Scale => Mathf.Min(1,Screen.height/490f,Screen.width/600f);
+        float Scale => Mathf.Min(1,Screen.height/590f,Screen.width/600f);
         void Update()
         {
             var k = Keyboard.current;
@@ -265,7 +266,7 @@ namespace Tactical
             if (mouse==null) return;
             Vector2 cursor = mouse.position.ReadValue();
             Hex? next = null;
-            if (cursor.x>240*Scale || Screen.height-cursor.y>465*Scale)
+            if (cursor.x>240*Scale || Screen.height-cursor.y>565*Scale)
             {
                 var ray = cam.ScreenPointToRay(cursor);
                 if (new Plane(Vector3.up,0).Raycast(ray,out float t))
@@ -285,7 +286,7 @@ namespace Tactical
             if (hover.HasValue && mouse.leftButton.wasPressedThisFrame)
             {
                 int i = game.At(hover.Value);
-                if (CanAim && game.Fire(selected,hover.Value))
+                if (CanAim && game.Fire(selected,hover.Value,skill))
                 {
                     Sync();
                     if (!game.CanAct) { EndTurn(); return; }
@@ -356,10 +357,10 @@ namespace Tactical
             if (game==null) return;
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale,Scale,1));
             GUI.color = new Color(.04f,.07f,.11f,.94f);
-            GUI.DrawTexture(new Rect(10,10,224,450),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(10,10,224,550),Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.backgroundColor = Color.white;
-            GUILayout.BeginArea(new Rect(23,20,198,434));
+            GUILayout.BeginArea(new Rect(23,20,198,534));
             GUILayout.Label("<b>TRAIN TO DEATH</b>");
             GUILayout.Label($"Tour {game.Turn}    /    {game.State}");
             GUILayout.Label($"Parcours   {game.Head-game.DepartureIndex} / {game.Track.Count-1-game.DepartureIndex}     •     {game.Enemies.Count} monstres");
@@ -375,6 +376,15 @@ namespace Tactical
             }
             GUI.backgroundColor = Color.white;
             GUI.enabled = selected!=0 && game.State==Phase.Planification;
+            if (selected!=0)
+            {
+                foreach (BallistaSkill option in System.Enum.GetValues(typeof(BallistaSkill)))
+                {
+                    GUI.backgroundColor = skill==option ? Color.cyan : Color.white;
+                    if (GUILayout.Button($"{option} · {game.Cost(option)} PA")) { skill=option; Highlight(); }
+                }
+                GUI.backgroundColor = Color.white;
+            }
             if (GUILayout.Button("Désélectionner · clic droit")) Pass();
             GUI.enabled = game.State==Phase.Planification;
             GUI.backgroundColor = new Color(1,.67f,.21f);

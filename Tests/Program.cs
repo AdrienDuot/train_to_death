@@ -190,3 +190,18 @@ var headBeforeActions=actions.Head;
 actions.Resolve().ToList();
 Check(actions.Head==headBeforeActions+1 && actions.ActionPoints[1]==2 &&
     actions.ActionPoints[2]==2 && actions.CanAct, "turn reset");
+var abilities = new Battle(new Rules {initial=0,wave=0});
+var blast = abilities.Car(1).Step(1,3);
+var area = abilities.Affected(1,blast,BallistaSkill.Explosif).ToArray();
+Check(area.Length==7 && area.Contains(blast), "explosion preview");
+abilities.Enemies.AddRange(new[]{blast,blast.Step(0),blast.Step(1,2)});
+Check(abilities.Fire(1,blast,BallistaSkill.Explosif) && abilities.Enemies.Count==1 &&
+    abilities.ActionPoints[1]==0, "explosion cost and damage");
+var triple = abilities.Car(2).Step(1,3);
+Check(abilities.CanTarget(2,triple,BallistaSkill.Triple) &&
+    !abilities.CanTarget(2,abilities.Car(2).Step(1,6),BallistaSkill.Triple),
+    "triple range");
+var fan=abilities.Affected(2,triple,BallistaSkill.Triple).ToArray();
+Check(fan.Contains(triple) && fan.Length>abilities.Ray(2,triple).Count() &&
+    abilities.Fire(2,triple,BallistaSkill.Triple) && abilities.ActionPoints[2]==0,
+    "triple preview and cost");
