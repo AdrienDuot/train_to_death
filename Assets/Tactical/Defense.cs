@@ -54,7 +54,7 @@ namespace Tactical
             }
             Paint("Red","F03226"); Paint("Dark","303B49"); Paint("Steel","CCD6DD");
             Paint("Gold","FFDC40"); Paint("Orange","FF9228"); Paint("Purple","A442EF");
-            Paint("Pink","FFB6F2"); Paint("Ground","687480"); Paint("Goal","42E583");
+            Paint("Acid","36D92A"); Paint("Pink","FFB6F2"); Paint("Ground","687480"); Paint("Goal","42E583");
             Paint("Path","475562"); Paint("Axis","93BCC7"); Paint("Focus","20E8FF");
             prism = MakePrism();
             Restart();
@@ -166,6 +166,9 @@ namespace Tactical
                 {
                     guns[i] = Model(ballista,board);
                     guns[i].localScale = Vector3.one*1.4f;
+                    if (game.IsGastric(i))
+                        foreach (var part in guns[i].GetComponentsInChildren<MeshRenderer>())
+                            part.sharedMaterial=paints["Acid"];
                 }
             }
             Sync();
@@ -209,9 +212,10 @@ namespace Tactical
                 var h = pair.Key;
                 string color = game.Track.Contains(h) ? "Path" : "Ground";
                 if (game.Track.Last().Distance(h)==0) color="Goal";
-                if (game.Acid.ContainsKey(h)) color="Goal";
+
                 if (danger.Contains(h)) color="Red";
                 if (selected!=0 && game.CanTarget(selected,h,skill)) color="Axis";
+                if (game.Acid.ContainsKey(h)) color="Acid";
                 pair.Value.sharedMaterial = paints[color];
             }
             var lit = new HashSet<Hex>();
@@ -229,7 +233,7 @@ namespace Tactical
                 guns[i].rotation = target.HasValue ? Face(World(target.Value)-Centre(i)) : cars[i].rotation;
             }
             if (CanAim) Mark(selected,hover.Value,"Gold");
-            if (hover.HasValue) tiles[hover.Value].sharedMaterial = paints["Steel"];
+            if (hover.HasValue && !CanAim && !game.Acid.ContainsKey(hover.Value)) tiles[hover.Value].sharedMaterial = paints["Steel"];
             for (int i=0;i<creatures.Count;i++)
                 creatures[i].localScale = Vector3.one*(lit.Contains(game.Enemies[i]) ? 1.35f : 1f);
         }
@@ -418,6 +422,7 @@ namespace Tactical
                     bool wagon=newSkill || offer==Upgrade.WagonActions || offer==Upgrade.WagonHealth || offer==Upgrade.WagonRepair;
                     string label=offer==Upgrade.Hull ? "Locomotive : +3 PV max" :
                         offer==Upgrade.Repair ? "Locomotive : +5 PV" :
+                        offer==Upgrade.Vitality ? "Locomotive : +1 PV max" :
                         offer==Upgrade.WagonActions ? "Wagon : +1 PA" :
                         offer==Upgrade.WagonHealth ? "Wagon : +3 PV max" :
                         offer==Upgrade.WagonRepair ? "Wagon : +5 PV" :
@@ -428,6 +433,7 @@ namespace Tactical
                     {
                         Sync(); Highlight();
                         if (game.PendingRewards==0 && !game.CanAct && game.CarCount>1) EndTurn();
+                        break;
                     }
                 }
                 GUI.enabled=true;

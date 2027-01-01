@@ -1,6 +1,6 @@
 ---
 id: "ttd-03-ciblage"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a03"
 Prévisualiser la portée circulaire, les trajectoires et les zones. Résoudre les tirs perforants, les obstacles et les cibles multicases.
 
 Référence : [document de conception](../../Docs/04-Combat.md)
+
+Le trait explosif percute le premier ennemi et sa prévisualisation utilise la même zone que les dégâts. Essai Unity à faire.

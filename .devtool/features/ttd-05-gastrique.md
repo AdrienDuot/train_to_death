@@ -18,3 +18,5 @@ Implémenter crachat, flaque persistante et mutation fongique. Définir durée, 
 Référence : [document de conception](../../Docs/11-3-Chambre-gastrique.md)
 
 Crachat immédiat et flaque persistante de deux phases ennemies ajoutés. Les effets visuels et les paramètres restent à affiner.
+
+Les flaques restent visibles en vert sur le terrain. Essai Unity à faire.

@@ -247,9 +247,9 @@ ultimate.Enemies.Add(ultimate.Car(0).Step(1,2));
 Check(ultimate.UseUltimate() && ultimate.Enemies.Count==0 &&
     !ultimate.UseUltimate(),"ultimate consumes charge");
 var progression = new Battle(new Rules { allSkillsForTesting=true, initial=0, wave=0 });
-foreach (var cell in progression.Affected(1,progression.Car(1).Step(1,3),BallistaSkill.Explosif).Take(5))
+foreach (var cell in progression.Affected(2,progression.Car(2).Step(1,3),BallistaSkill.Crachat).Take(5))
     progression.Enemies.Add(cell);
-Check(progression.Fire(1,progression.Car(1).Step(1,3),BallistaSkill.Explosif) &&
+Check(progression.Fire(2,progression.Car(2).Step(1,3),BallistaSkill.Crachat) &&
     progression.Level==2 && progression.PendingRewards==1 && progression.Offers.Count==3,
     "level reward");
 Check(!progression.Fire(2,progression.Car(2),BallistaSkill.Crachat) &&
@@ -276,3 +276,26 @@ unlock.Offers.Add(Upgrade.Triple);
 Check(!unlock.ChooseUpgrade(0,2) && unlock.ChooseUpgrade(0,1) &&
     unlock.Supports(1,BallistaSkill.Triple) && !unlock.Supports(2,BallistaSkill.Triple),
     "skill assigned to compatible wagon");
+var intercept = new Battle(new Rules {initial=0,wave=0,allSkillsForTesting=true});
+var destination=intercept.Car(1).Step(1,6);
+var line=intercept.Ray(1,destination).Where(h=>intercept.At(h)<0).ToArray();
+var first=line[1];
+var second=line.Last();
+intercept.Enemies.Add(first);
+intercept.Enemies.Add(second);
+var preview=intercept.Affected(1,destination,BallistaSkill.Explosif).ToArray();
+Check(intercept.ExplosiveImpact(1,destination).Equals(first) &&
+    preview.Contains(first) && !preview.Contains(second),"explosive intercept preview");
+Check(intercept.Fire(1,destination,BallistaSkill.Explosif) &&
+    !intercept.Enemies.Contains(first) && intercept.Enemies.Contains(second) &&
+    intercept.Shot.ToHashSet().SetEquals(preview),"explosive impact matches preview");
+var alone = new Battle(new Rules {startingWagons=0, initial=0, wave=0});
+alone.Hp[0]=20;
+for (int i=0;i<5;i++)
+{
+    alone.Enemies.Add(alone.Track[alone.Head+1]);
+    alone.Resolve().ToList();
+}
+Check(alone.Offers.Count==3 && alone.Offers.Distinct().Count()==3 &&
+    alone.Offers.All(o=>o==Upgrade.Hull || o==Upgrade.Repair || o==Upgrade.Vitality),
+    "solo rewards remain distinct and usable");

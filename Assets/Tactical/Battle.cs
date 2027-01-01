@@ -35,7 +35,7 @@ namespace Tactical
         public int engine = 24, wagon = 10, range = 7, collision = 1, attack = 1;
     }
 
-    public enum Upgrade { Hull, Repair, WagonActions, WagonRepair, WagonHealth, Triple, Explosif, Flaque }
+    public enum Upgrade { Hull, Repair, WagonActions, WagonRepair, WagonHealth, Triple, Explosif, Flaque, Vitality }
 
     public enum BallistaSkill { Trait, Triple, Explosif, Crachat, Flaque }
 
@@ -45,6 +45,7 @@ namespace Tactical
     {
         readonly Rules rules;
         readonly Random random;
+        readonly Random rewardRandom;
         public readonly List<Hex> Track = new List<Hex>();
         public readonly List<Hex> Enemies = new List<Hex>();
         public readonly int[] Hp;
@@ -100,6 +101,7 @@ namespace Tactical
         {
             rules = settings;
             random = new Random(rules.seed);
+            rewardRandom = new Random(unchecked(rules.seed ^ 0x39A74C1));
             CarCount = 1 + Math.Max(0, Math.Min(MaxWagons, rules.startingWagons));
             DepartureIndex = Math.Max(StartIndex, 2*CarCount-1);
             Head = DepartureIndex;
@@ -174,7 +176,7 @@ namespace Tactical
                     Clip(dq-dr,q-r,ref enter,ref exit))
                     hits.Add((enter,cell));
             }
-            foreach (var hit in hits.OrderBy(h=>h.time)) yield return hit.cell;
+            foreach (var hit in hits.OrderBy(h=>h.time).ThenBy(h=>h.cell.Q).ThenBy(h=>h.cell.R)) yield return hit.cell;
         }
 
         void RestoreActions()
@@ -196,11 +198,22 @@ namespace Tactical
             return q*q+q*r+r*r<=64;
         }
 
+        // Ray order is deterministic even when the trajectory runs along a shared edge.
+        public Hex ExplosiveImpact(int car, Hex target)
+        {
+            foreach (var cell in Ray(car,target))
+                if (Enemies.Contains(cell)) return cell;
+            return target;
+        }
+
         public IEnumerable<Hex> Affected(int car, Hex target, BallistaSkill skill)
         {
             if (!CanTarget(car,target,skill)) return Enumerable.Empty<Hex>();
             if (skill==BallistaSkill.Explosif || skill==BallistaSkill.Crachat || skill==BallistaSkill.Flaque)
-                return Enumerable.Range(0,6).Select(d=>target.Step(d)).Append(target).Where(Inside).Distinct();
+            {
+                Hex impact=skill==BallistaSkill.Explosif ? ExplosiveImpact(car,target) : target;
+                return Enumerable.Range(0,6).Select(d=>impact.Step(d)).Append(impact).Where(Inside).Distinct();
+            }
             if (skill==BallistaSkill.Trait) return Ray(car,target);
             var centre=Midpoint2(car);
             int dq=2*target.Q-centre.Q, dr=2*target.R-centre.R;
@@ -243,7 +256,7 @@ namespace Tactical
 
         void RollOffers()
         {
-            var pool = new List<Upgrade> { Upgrade.Hull, Upgrade.Repair };
+            var pool = new List<Upgrade> { Upgrade.Hull, Upgrade.Repair, Upgrade.Vitality };
             if (CarCount>1) pool.AddRange(new[] { Upgrade.WagonActions, Upgrade.WagonRepair, Upgrade.WagonHealth });
             foreach (var upgrade in new[]{Upgrade.Triple, Upgrade.Explosif, Upgrade.Flaque})
                 if (Enumerable.Range(1,CarCount-1).Any(car=>CanReceive(car,upgrade))) pool.Add(upgrade);
@@ -251,7 +264,7 @@ namespace Tactical
             while (Offers.Count<3)
             {
                 if (pool.Count==0) pool.AddRange(new[] { Upgrade.Hull, Upgrade.Repair });
-                int index=random.Next(pool.Count);
+                int index=rewardRandom.Next(pool.Count);
                 Offers.Add(pool[index]);
                 pool.RemoveAt(index);
             }
@@ -271,6 +284,7 @@ namespace Tactical
                 case Upgrade.Explosif: learned[car].Add(BallistaSkill.Explosif); break;
                 case Upgrade.Flaque: learned[car].Add(BallistaSkill.Flaque); break;
                 case Upgrade.Hull: MaximumHealth[0]+=3; Hp[0]+=3; break;
+                case Upgrade.Vitality: MaximumHealth[0]+=1; Hp[0]+=1; break;
                 case Upgrade.Repair: Hp[0]=Math.Min(MaximumHealth[0],Hp[0]+5); break;
                 case Upgrade.WagonActions: MaximumActions[car]++; ActionPoints[car]++; break;
                 case Upgrade.WagonRepair: Hp[car]=Math.Min(MaximumHealth[car],Hp[car]+5); break;
