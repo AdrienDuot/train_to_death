@@ -1,0 +1,21 @@
+# Fonctionnalités à tester dans Unity
+
+- [ ] Ouvrir Prototype_01 et démarrer avec deux wagons.
+- [ ] Régler Starting Wagons à cinq et vérifier les virages.
+- [ ] Détruire un wagon et vérifier le détachement de ceux derrière.
+- [ ] Continuer la carte avec la locomotive seule.
+- [ ] Sélectionner une baliste et prévisualiser le trait osseux.
+- [ ] Vérifier le tir perforant et les ennemis touchés.
+- [ ] Utiliser les deux PA et observer la fin automatique du tour.
+- [ ] Terminer un tour avec le bouton et avec Espace.
+- [ ] Vérifier le crachat d’acide de la chambre gastrique.
+- [ ] Maintenir Maj pour afficher les cases de danger.
+- [ ] Charger et utiliser l’onde de choc de la locomotive.
+- [ ] Atteindre un niveau et choisir parmi trois récompenses.
+- [ ] Sélectionner un wagon pour lui attribuer un bonus de PV ou de PA.
+- [ ] Débloquer le triple tir sur une baliste et tester sa portée.
+- [ ] Débloquer le trait explosif sur une baliste et tester sa zone.
+- [ ] Débloquer la flaque corrosive et vérifier sa durée de deux tours.
+- [ ] Vérifier qu’une compétence ne peut être attribuée à un wagon incompatible.
+- [ ] Recommencer la partie et vérifier la réinitialisation des améliorations.
+- [ ] Vérifier la victoire, la défaite, le zoom et le recentrage.

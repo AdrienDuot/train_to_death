@@ -28,13 +28,14 @@ namespace Tactical
     [Serializable]
     public class Rules
     {
+        public bool allSkillsForTesting;
         public int startingWagons = 2;
         public int width = 15, height = 25, seed = 31;
         public int initial = 12, wave = 5, interval = 2, clearance = 3;
         public int engine = 24, wagon = 10, range = 7, collision = 1, attack = 1;
     }
 
-    public enum Upgrade { Hull, Repair, WagonActions, WagonRepair, WagonHealth }
+    public enum Upgrade { Hull, Repair, WagonActions, WagonRepair, WagonHealth, Triple, Explosif, Flaque }
 
     public enum BallistaSkill { Trait, Triple, Explosif, Crachat, Flaque }
 
@@ -50,15 +51,25 @@ namespace Tactical
         public readonly int[] ActionPoints;
         public readonly int[] MaximumActions;
         public readonly int[] MaximumHealth;
+        readonly HashSet<BallistaSkill>[] learned;
         public readonly List<Upgrade> Offers = new List<Upgrade>();
         public int PendingRewards { get; private set; }
         public readonly Dictionary<Hex,int> Acid = new Dictionary<Hex,int>();
         public int Experience { get; private set; }
+        public bool Supports(int car, BallistaSkill skill) =>
+            Compatible(car,skill) && learned[car].Contains(skill);
+        public bool CanReceive(int car, Upgrade upgrade)
+        {
+            if (car<1 || car>=CarCount) return false;
+            var skill=upgrade==Upgrade.Triple ? BallistaSkill.Triple :
+                      upgrade==Upgrade.Explosif ? BallistaSkill.Explosif : BallistaSkill.Flaque;
+            return Compatible(car,skill) && !learned[car].Contains(skill);
+        }
         public int Level { get; private set; } = 1;
         public int UltimateCharge { get; private set; }
         public bool UltimateUsed { get; private set; }
         public bool IsGastric(int car) => car>0 && car%2==0;
-        public bool Supports(int car, BallistaSkill skill) => car>0 && car<CarCount &&
+        public bool Compatible(int car, BallistaSkill skill) => car>0 && car<CarCount &&
             (IsGastric(car) ? skill==BallistaSkill.Crachat || skill==BallistaSkill.Flaque :
              skill==BallistaSkill.Trait || skill==BallistaSkill.Triple || skill==BallistaSkill.Explosif);
         public int MaxActionPoints = 2;
@@ -97,6 +108,14 @@ namespace Tactical
             ActionPoints = new int[CarCount];
             MaximumActions = Enumerable.Repeat(2,CarCount).ToArray();
             MaximumHealth = (int[])Hp.Clone();
+            learned = new HashSet<BallistaSkill>[CarCount];
+            for (int car=1;car<CarCount;car++)
+                {
+                learned[car]=new HashSet<BallistaSkill> { IsGastric(car) ? BallistaSkill.Crachat : BallistaSkill.Trait };
+                if (rules.allSkillsForTesting)
+                    foreach (BallistaSkill skill in Enum.GetValues(typeof(BallistaSkill)))
+                        if (Compatible(car,skill)) learned[car].Add(skill);
+            }
             RestoreActions();
             Hex p = Hex.Cell(rules.width/2, 0);
             Track.Add(p);
@@ -226,6 +245,8 @@ namespace Tactical
         {
             var pool = new List<Upgrade> { Upgrade.Hull, Upgrade.Repair };
             if (CarCount>1) pool.AddRange(new[] { Upgrade.WagonActions, Upgrade.WagonRepair, Upgrade.WagonHealth });
+            foreach (var upgrade in new[]{Upgrade.Triple, Upgrade.Explosif, Upgrade.Flaque})
+                if (Enumerable.Range(1,CarCount-1).Any(car=>CanReceive(car,upgrade))) pool.Add(upgrade);
             Offers.Clear();
             while (Offers.Count<3)
             {
@@ -240,10 +261,15 @@ namespace Tactical
         {
             if (State!=Phase.Planification || PendingRewards==0 || offer<0 || offer>=Offers.Count) return false;
             Upgrade upgrade=Offers[offer];
-            bool wagon=upgrade==Upgrade.WagonActions || upgrade==Upgrade.WagonRepair || upgrade==Upgrade.WagonHealth;
+            bool skill=upgrade==Upgrade.Triple || upgrade==Upgrade.Explosif || upgrade==Upgrade.Flaque;
+            bool wagon=skill || upgrade==Upgrade.WagonActions || upgrade==Upgrade.WagonRepair || upgrade==Upgrade.WagonHealth;
+            if (skill && !CanReceive(car,upgrade)) return false;
             if (wagon && (car<1 || car>=CarCount)) return false;
             switch (upgrade)
             {
+                case Upgrade.Triple: learned[car].Add(BallistaSkill.Triple); break;
+                case Upgrade.Explosif: learned[car].Add(BallistaSkill.Explosif); break;
+                case Upgrade.Flaque: learned[car].Add(BallistaSkill.Flaque); break;
                 case Upgrade.Hull: MaximumHealth[0]+=3; Hp[0]+=3; break;
                 case Upgrade.Repair: Hp[0]=Math.Min(MaximumHealth[0],Hp[0]+5); break;
                 case Upgrade.WagonActions: MaximumActions[car]++; ActionPoints[car]++; break;

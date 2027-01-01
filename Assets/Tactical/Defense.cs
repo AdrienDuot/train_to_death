@@ -414,12 +414,16 @@ namespace Tactical
                 for (int i=0; i<game.Offers.Count; i++)
                 {
                     var offer=game.Offers[i];
-                    bool wagon=offer==Upgrade.WagonActions || offer==Upgrade.WagonHealth || offer==Upgrade.WagonRepair;
+                    bool newSkill=offer==Upgrade.Triple || offer==Upgrade.Explosif || offer==Upgrade.Flaque;
+                    bool wagon=newSkill || offer==Upgrade.WagonActions || offer==Upgrade.WagonHealth || offer==Upgrade.WagonRepair;
                     string label=offer==Upgrade.Hull ? "Locomotive : +3 PV max" :
                         offer==Upgrade.Repair ? "Locomotive : +5 PV" :
                         offer==Upgrade.WagonActions ? "Wagon : +1 PA" :
-                        offer==Upgrade.WagonHealth ? "Wagon : +3 PV max" : "Wagon : +5 PV";
-                    GUI.enabled=!wagon || selected>0;
+                        offer==Upgrade.WagonHealth ? "Wagon : +3 PV max" :
+                        offer==Upgrade.WagonRepair ? "Wagon : +5 PV" :
+                        offer==Upgrade.Triple ? "Apprendre triple tir" :
+                        offer==Upgrade.Explosif ? "Apprendre trait explosif" : "Apprendre flaque corrosive";
+                    GUI.enabled=!wagon || selected>0 && (!newSkill || game.CanReceive(selected,offer));
                     if (GUILayout.Button(label) && game.ChooseUpgrade(i,selected))
                     {
                         Sync(); Highlight();

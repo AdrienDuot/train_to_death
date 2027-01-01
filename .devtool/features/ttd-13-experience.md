@@ -20,3 +20,5 @@ Référence : [document de conception](../../Docs/05-Progression.md)
 Expérience des éliminations et niveaux ajoutés. Les récompenses aléatoires restent à implémenter.
 
 Trois récompenses aléatoires sont proposées à chaque niveau. Les bonus de wagon ciblent le wagon sélectionné. Le choix de nouvelles compétences et l’équilibrage restent à développer.
+
+Les compétences supplémentaires sont proposées aux wagons compatibles. Essai Unity et équilibrage à réaliser.
