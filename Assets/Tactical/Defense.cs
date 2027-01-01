@@ -54,7 +54,7 @@ namespace Tactical
             }
             Paint("Red","F03226"); Paint("Dark","303B49"); Paint("Steel","CCD6DD");
             Paint("Gold","FFDC40"); Paint("Orange","FF9228"); Paint("Purple","A442EF");
-            Paint("Acid","36D92A"); Paint("Pink","FFB6F2"); Paint("Ground","687480"); Paint("Goal","42E583");
+            Paint("Runner","FFBF40"); Paint("Spitter","39D6D1"); Paint("Bomber","F14D49"); Paint("Acid","36D92A"); Paint("Pink","FFB6F2"); Paint("Ground","687480"); Paint("Goal","42E583");
             Paint("Path","475562"); Paint("Axis","93BCC7"); Paint("Focus","20E8FF");
             prism = MakePrism();
             Restart();
@@ -192,7 +192,15 @@ namespace Tactical
                 creatures.RemoveAt(creatures.Count-1);
             }
             while (creatures.Count<game.Enemies.Count) creatures.Add(Model(monster,board));
-            for (int i=0; i<creatures.Count; i++) creatures[i].position = World(game.Enemies[i]);
+            for (int i=0; i<creatures.Count; i++)
+            {
+                creatures[i].position = World(game.Enemies[i]);
+                var kind=game.KindAt(game.Enemies[i]);
+                string color=kind==EnemyKind.Coureur ? "Runner" : kind==EnemyKind.Cracheur ? "Spitter" :
+                    kind==EnemyKind.Explosif ? "Bomber" : "Purple";
+                foreach (var part in creatures[i].GetComponentsInChildren<MeshRenderer>())
+                    if (part.name=="Purple") part.sharedMaterial=paints[color];
+            }
             if (selected>=game.CarCount) selected=0;
             for (int i=game.CarCount; i<cars.Length; i++)
             {

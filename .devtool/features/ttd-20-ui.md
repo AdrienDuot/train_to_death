@@ -20,3 +20,5 @@ Référence : [document de conception](../../Docs/12-Interface.md)
 Aperçu des zones de danger avec Maj, PA et jauge expérimentale de l’ultime. La disposition finale reste à réaliser.
 
 PV et PA maximums, biomasse et coût de niveau ajoutés à l’interface prototype.
+
+Les espèces ont des couleurs provisoires et la portée des Cracheurs apparaît avec Maj.

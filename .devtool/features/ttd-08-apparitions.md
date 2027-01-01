@@ -1,6 +1,6 @@
 ---
 id: "ttd-08-apparitions"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a08"
 Créer apparitions par bord, nids destructibles et vagues scénarisées. Ajouter cadavres temporaires, consommation et interactions. Éviter les gains infinis.
 
 Référence : [document de conception](../../Docs/06-Bestiaire.md)
+
+Les vagues utilisent la seed et contiennent les quatre espèces si Varied Enemies est activé. Nids et cadavres restent à développer.

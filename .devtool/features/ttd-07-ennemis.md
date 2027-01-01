@@ -1,6 +1,6 @@
 ---
 id: "ttd-07-ennemis"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a07"
 Créer les neuf comportements retenus, les grands ennemis de trois cases, la poursuite et l’interception. Vérifier les collisions et la lisibilité de 50 ennemis.
 
 Référence : [document de conception](../../Docs/06-Bestiaire.md)
+
+Quatre espèces de prototype sont présentes. Les autres comportements, les grands ennemis et les modèles finaux restent à intégrer.

@@ -2,7 +2,7 @@
 
 - [X] Ouvrir Prototype_01 et démarrer avec deux wagons.
 - [X] Régler Starting Wagons à cinq et vérifier les virages.
-- [X] Détruire un wagon et vérifier le détachement de ceux derrière.
+- [ ] Détruire un wagon et vérifier le détachement de ceux derrière.
 - [X] Continuer la carte avec la locomotive seule.
 - [ ] Sélectionner une baliste et prévisualiser le trait osseux.
 - [ ] Vérifier le tir perforant et les ennemis touchés.
@@ -31,3 +31,9 @@
 - [ ] Vérifier que les récompenses ne proposent pas de soin quand tout le train est à pleine santé.
 - [ ] Tourner la caméra avec Q et E, puis recentrer avec C.
 - [ ] Vérifier que les PV et les PA maximums sont affichés pour chaque wagon.
+- [ ] Observer les Grouillants violets qui avancent d’une case et attaquent au contact.
+- [ ] Vérifier que les Coureurs jaunes avancent jusqu’à deux cases sans attaquer après leur déplacement.
+- [ ] Vérifier que les Cracheurs cyan attaquent à trois cases et que Maj affiche leur portée.
+- [ ] Vérifier que les Explosifs rouges disparaissent après avoir attaqué au contact.
+- [ ] Recommencer avec la même seed et vérifier que les types et positions des monstres sont identiques.
+- [ ] Vérifier que les renforts n’agissent qu’au tour suivant leur apparition.

@@ -317,3 +317,45 @@ healOffers.Enemies.AddRange(healOffers.Affected(2,rewardTarget,BallistaSkill.Cra
 healOffers.Fire(2,rewardTarget,BallistaSkill.Crachat);
 Check(healOffers.PendingRewards>0 && !healOffers.Offers.Contains(Upgrade.Repair) &&
     !healOffers.Offers.Contains(Upgrade.WagonRepair), "no full-health healing offers");
+
+var variants = new Battle(new Rules { initial=0, wave=0 });
+var spitter = variants.Track[variants.Head+1].Step(1,3);
+Check(variants.AddEnemy(spitter,EnemyKind.Cracheur) && variants.KindAt(spitter)==EnemyKind.Cracheur &&
+    variants.Danger().Contains(variants.Track[variants.Head+1]),"spitter danger range");
+variants.Resolve().ToList();
+Check(variants.Hp[0]==23 && variants.Enemies.Contains(spitter),"spitter attacks at range");
+var bomber = new Battle(new Rules { initial=0, wave=0 });
+var bomberCell = bomber.Track[bomber.Head+1].Step(2);
+Check(bomber.AddEnemy(bomberCell,EnemyKind.Explosif),"spawn explosive");
+bomber.Resolve().ToList();
+Check(bomber.Hp[0]==23 && !bomber.Enemies.Contains(bomberCell),"explosive self destructs");
+var runner = new Battle(new Rules {initial=0,wave=0});
+var runnerCell=runner.Track[runner.Head+1].Step(1,4);
+Check(runner.AddEnemy(runnerCell,EnemyKind.Coureur),"spawn runner");
+runner.Resolve().ToList();
+Check(runner.Enemies.Count==1 && runner.Enemies[0].Distance(runnerCell)==2 &&
+    runner.KindAt(runner.Enemies[0])==EnemyKind.Coureur && runner.Hp[0]==24,
+    "runner moves twice without attacking");
+for (int seed=0;seed<20;seed++)
+{
+    var encounter = new Battle(new Rules {variedEnemies=true, seed=seed});
+    int turns=0;
+    while (encounter.State==Planification && turns++<40)
+    {
+        ResolveRewards(encounter);
+        for (int car=1;car<encounter.CarCount;car++)
+        {
+            var basic=encounter.IsGastric(car) ? BallistaSkill.Crachat : BallistaSkill.Trait;
+            foreach (var enemy in encounter.Enemies.ToArray())
+                if (encounter.Fire(car,enemy,basic)) break;
+        }
+        ResolveRewards(encounter);
+        foreach (var phase in encounter.Resolve())
+            Check(encounter.Enemies.Distinct().Count()==encounter.Enemies.Count &&
+                encounter.Enemies.All(h=>encounter.Inside(h) && encounter.At(h)<0),
+                "varied wave occupancy");
+        ResolveRewards(encounter);
+    }
+    if (turns>40) throw new Exception("varied encounter did not finish");
+}
+Console.WriteLine("20 varied encounters completed without overlaps");

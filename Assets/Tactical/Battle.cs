@@ -29,11 +29,14 @@ namespace Tactical
     public class Rules
     {
         public bool allSkillsForTesting;
+        public bool variedEnemies;
         public int startingWagons = 2;
         public int width = 15, height = 25, seed = 31;
         public int initial = 12, wave = 5, interval = 2, clearance = 3;
         public int engine = 24, wagon = 10, range = 7, collision = 1, attack = 1;
     }
+
+    public enum EnemyKind { Grouillant, Coureur, Cracheur, Explosif }
 
     public enum Upgrade { Hull, Repair, WagonActions, WagonRepair, WagonHealth, Triple, Explosif, Flaque, Vitality }
 
@@ -48,6 +51,20 @@ namespace Tactical
         readonly Random rewardRandom;
         public readonly List<Hex> Track = new List<Hex>();
         public readonly List<Hex> Enemies = new List<Hex>();
+        readonly Dictionary<Hex,EnemyKind> enemyKinds = new Dictionary<Hex,EnemyKind>();
+        public EnemyKind KindAt(Hex cell) => enemyKinds.TryGetValue(cell,out var kind) ? kind : EnemyKind.Grouillant;
+        public bool AddEnemy(Hex cell, EnemyKind kind)
+        {
+            if (!Enum.IsDefined(typeof(EnemyKind),kind) || !Inside(cell) || At(cell)>=0 || Enemies.Contains(cell)) return false;
+            Enemies.Add(cell);
+            if (kind!=EnemyKind.Grouillant) enemyKinds[cell]=kind;
+            return true;
+        }
+        int RemoveEnemies(Predicate<Hex> predicate)
+        {
+            foreach (var cell in Enemies.Where(h=>predicate(h)).ToArray()) enemyKinds.Remove(cell);
+            return Enemies.RemoveAll(predicate);
+        }
         public readonly int[] Hp;
         public readonly int[] ActionPoints;
         public readonly int[] MaximumActions;
@@ -241,7 +258,7 @@ namespace Tactical
             Shooter=car;
             Shot=Affected(car,target,skill).ToArray();
             ActionPoints[car]-=Cost(skill);
-            int defeated=Enemies.RemoveAll(h=>Shot.Contains(h));
+            int defeated=RemoveEnemies(h=>Shot.Contains(h));
             GainExperience(defeated);
             if (skill==BallistaSkill.Flaque)
                 foreach (var cell in Shot) Acid[cell]=2;
@@ -328,14 +345,24 @@ namespace Tactical
             if (State!=Phase.Planification || PendingRewards>0 || UltimateUsed || UltimateCharge<5) return false;
             UltimateUsed=true;
             UltimateCharge=0;
-            GainExperience(Enemies.RemoveAll(h=>Gap(0,h)<=2));
+            GainExperience(RemoveEnemies(h=>Gap(0,h)<=2));
             return true;
         }
 
         public IEnumerable<Hex> Danger()
         {
-            return Enemies.SelectMany(h=>Enumerable.Range(0,6).Select(d=>h.Step(d)))
-                .Where(Inside).Distinct();
+            return Enemies.SelectMany(enemy =>
+            {
+                int range=KindAt(enemy)==EnemyKind.Cracheur ? 3 : 1;
+                var cells=new List<Hex>();
+                for (int x=0;x<rules.width;x++)
+                for (int y=0;y<rules.height;y++)
+                {
+                    var cell=Hex.Cell(x,y);
+                    if (enemy.Distance(cell)<=range) cells.Add(cell);
+                }
+                return cells;
+            }).Distinct();
         }
 
         void Spawn(int count)
@@ -358,7 +385,12 @@ namespace Tactical
                     }
                 }
                 if (options.Count==0 && i==0) count++;
-                if (options.Count>0) Enemies.Add(options[random.Next(options.Count)]);
+                if (options.Count>0)
+                {
+                    var cell=options[random.Next(options.Count)];
+                    var kind=rules.variedEnemies ? (EnemyKind)random.Next(4) : EnemyKind.Grouillant;
+                    AddEnemy(cell,kind);
+                }
             }
         }
 
@@ -383,30 +415,52 @@ namespace Tactical
             return start;
         }
 
+        void DamageTrain(int target, int amount)
+        {
+            int damage=Math.Min(Hp[target],amount);
+            Hp[target]-=damage;
+            UltimateCharge=Math.Min(5,UltimateCharge+damage);
+            if (target==0 || Hp[target]>0) return;
+            for (int car=target; car<CarCount; car++)
+            {
+                Hp[car]=0;
+                ActionPoints[car]=0;
+            }
+            CarCount=target;
+            if (PendingRewards>0) RollOffers();
+        }
+
         void Act()
         {
             for (int i=0; i<Enemies.Count && Hp[0]>0; i++)
             {
-                Hex h = Enemies[i];
-                int target = Enumerable.Range(0,CarCount).Where(j=>Hp[j]>0)
-                    .OrderBy(j=>Gap(j,h)).First();
-                if (Gap(target,h)==1)
+                var cell=Enemies[i];
+                var kind=KindAt(cell);
+                int target=Enumerable.Range(0,CarCount).Where(j=>Hp[j]>0)
+                    .OrderBy(j=>Gap(j,cell)).First();
+                int distance=Gap(target,cell);
+                if (distance==1 || kind==EnemyKind.Cracheur && distance<=3)
                 {
-                    int damage=Math.Min(Hp[target],rules.attack);
-                    Hp[target] -= damage;
-                    UltimateCharge=Math.Min(5,UltimateCharge+damage);
-                    if (target>0 && Hp[target]==0)
+                    DamageTrain(target,rules.attack);
+                    if (kind==EnemyKind.Explosif)
                     {
-                        for (int car=target; car<CarCount; car++)
-                        {
-                            Hp[car]=0;
-                            ActionPoints[car]=0;
-                        }
-                        CarCount=target;
-                        if (PendingRewards>0) RollOffers();
+                        enemyKinds.Remove(cell);
+                        Enemies.RemoveAt(i--);
                     }
+                    continue;
                 }
-                else Enemies[i] = Approach(h,target);
+
+                int steps=kind==EnemyKind.Coureur ? 2 : 1;
+                for (int step=0;step<steps;step++)
+                {
+                    var next=Approach(cell,target);
+                    if (next.Equals(cell)) break;
+                    enemyKinds.Remove(cell);
+                    Enemies[i]=next;
+                    if (kind!=EnemyKind.Grouillant) enemyKinds[next]=kind;
+                    cell=next;
+                    if (Gap(target,cell)==1) break;
+                }
             }
         }
 
@@ -414,7 +468,7 @@ namespace Tactical
         {
             if (State!=Phase.Planification || PendingRewards>0) yield break;
             yield return State = Phase.Validation;
-            int crushed = Enemies.RemoveAll(h=>h.Equals(Track[Head+1]));
+            int crushed = RemoveEnemies(h=>h.Equals(Track[Head+1]));
             int collisionDamage=Math.Min(Hp[0],crushed*rules.collision);
             Hp[0] -= collisionDamage;
             UltimateCharge=Math.Min(5,UltimateCharge+collisionDamage);
@@ -423,7 +477,7 @@ namespace Tactical
             {
                 Head++;
                 yield return State = Phase.Convoi;
-                GainExperience(Enemies.RemoveAll(h=>Acid.ContainsKey(h)));
+                GainExperience(RemoveEnemies(h=>Acid.ContainsKey(h)));
                 foreach (var cell in Acid.Keys.ToArray())
                 {
                     Acid[cell]--;
