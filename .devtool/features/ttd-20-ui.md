@@ -1,6 +1,6 @@
 ---
 id: "ttd-20-ui"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a20"
 Placer convoi et PA en haut à gauche, compétences en bas à gauche et fin du tour en bas à droite. Afficher dangers et rupture avec Maj.
 
 Référence : [document de conception](../../Docs/12-Interface.md)
+
+Aperçu des zones de danger avec Maj, PA et jauge expérimentale de l’ultime. La disposition finale reste à réaliser.

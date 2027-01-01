@@ -165,7 +165,7 @@ foreach (int broken in new[]{3,1})
 {
     var convoy=new Battle(new Rules { startingWagons=5, initial=0, wave=0 });
     for (int i=broken;i<convoy.CarCount;i++)
-        if (!convoy.Fire(i,convoy.Car(i))) throw new Exception("prepare wagon shot");
+        if (!convoy.Fire(i,convoy.Car(i),convoy.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait)) throw new Exception("prepare wagon shot");
     convoy.Hp[broken]=1;
     var next=convoy.Track[convoy.Index(broken)+1];
     convoy.Enemies.Add(next.Step(2));
@@ -184,7 +184,7 @@ Check(actions.Fire(1,victim) && !actions.Enemies.Contains(victim) &&
     actions.ActionPoints[1]==1 && actions.ActionPoints[2]==2, "immediate independent shot");
 Check(actions.Fire(1,victim) && !actions.Fire(1,victim) && actions.CanAct,
     "exhaustion does not block other wagon");
-Check(actions.Fire(2,actions.Car(2)) && actions.Fire(2,actions.Car(2)) &&
+Check(actions.Fire(2,actions.Car(2),BallistaSkill.Crachat) && actions.Fire(2,actions.Car(2),BallistaSkill.Crachat) &&
     !actions.CanAct, "all wagons exhausted");
 var headBeforeActions=actions.Head;
 actions.Resolve().ToList();
@@ -198,10 +198,32 @@ abilities.Enemies.AddRange(new[]{blast,blast.Step(0),blast.Step(1,2)});
 Check(abilities.Fire(1,blast,BallistaSkill.Explosif) && abilities.Enemies.Count==1 &&
     abilities.ActionPoints[1]==0, "explosion cost and damage");
 var triple = abilities.Car(2).Step(1,3);
-Check(abilities.CanTarget(2,triple,BallistaSkill.Triple) &&
-    !abilities.CanTarget(2,abilities.Car(2).Step(1,6),BallistaSkill.Triple),
+Check(abilities.CanTarget(1,triple,BallistaSkill.Triple) &&
+    !abilities.CanTarget(1,abilities.Car(1).Step(1,6),BallistaSkill.Triple),
     "triple range");
-var fan=abilities.Affected(2,triple,BallistaSkill.Triple).ToArray();
-Check(fan.Contains(triple) && fan.Length>abilities.Ray(2,triple).Count() &&
-    abilities.Fire(2,triple,BallistaSkill.Triple) && abilities.ActionPoints[2]==0,
+var fan=abilities.Affected(1,triple,BallistaSkill.Triple).ToArray();
+Check(fan.Contains(triple) && fan.Length>abilities.Ray(1,triple).Count() &&
+    !abilities.Fire(1,triple,BallistaSkill.Triple) && abilities.ActionPoints[1]==0,
     "triple preview and cost");
+var gastric = new Battle(new Rules {initial=0,wave=0});
+var pool = gastric.Car(2).Step(1,3);
+Check(!gastric.Fire(2,pool,BallistaSkill.Triple) &&
+    gastric.Fire(2,pool,BallistaSkill.Flaque) && gastric.Acid.Count==7,
+    "gastric skill and pool");
+gastric.Enemies.Add(pool);
+gastric.Resolve().ToList();
+Check(!gastric.Enemies.Contains(pool) && gastric.Acid.Count==7 &&
+    gastric.Experience==1, "pool damage and experience");
+gastric.Resolve().ToList();
+Check(gastric.Acid.Count==0, "pool expires");
+var ultimate = new Battle(new Rules {initial=0,wave=0});
+Check(!ultimate.UseUltimate(),"ultimate requires charge");
+for (int i=0;i<5;i++)
+{
+    ultimate.Enemies.Add(ultimate.Track[ultimate.Head+1]);
+    ultimate.Resolve().ToList();
+}
+Check(ultimate.UltimateCharge==5 && ultimate.CanAct,"ultimate charged by damage");
+ultimate.Enemies.Add(ultimate.Car(0).Step(1,2));
+Check(ultimate.UseUltimate() && ultimate.Enemies.Count==0 &&
+    !ultimate.UseUltimate(),"ultimate consumes charge");

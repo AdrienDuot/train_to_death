@@ -18,3 +18,5 @@ Implémenter trait osseux, triple tir et trait explosif. Régler leurs coûts, z
 Référence : [document de conception](../../Docs/04-Combat.md)
 
 Les trois attaques sont disponibles pour les essais. Leurs paramètres et déblocages restent à équilibrer et à intégrer à la progression. Vérification Unity à effectuer.
+
+Deuxième wagon remplacé par une chambre gastrique pour tester les deux types dès le départ.

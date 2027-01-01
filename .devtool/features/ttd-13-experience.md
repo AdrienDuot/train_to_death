@@ -1,6 +1,6 @@
 ---
 id: "ttd-13-experience"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a13"
 Attribuer expérience commune, trois offres aléatoires et environ dix niveaux par carte. Filtrer les offres inutilisables et attribuer les compétences au wagon choisi.
 
 Référence : [document de conception](../../Docs/05-Progression.md)
+
+Expérience des éliminations et niveaux ajoutés. Les récompenses aléatoires restent à implémenter.

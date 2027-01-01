@@ -34,7 +34,7 @@ namespace Tactical
         public int engine = 24, wagon = 10, range = 7, collision = 1, attack = 1;
     }
 
-    public enum BallistaSkill { Trait, Triple, Explosif }
+    public enum BallistaSkill { Trait, Triple, Explosif, Crachat, Flaque }
 
     public enum Phase { Planification, Validation, Tir, Convoi, Monstres, Renforts, Bilan, Victoire, Défaite }
 
@@ -46,6 +46,15 @@ namespace Tactical
         public readonly List<Hex> Enemies = new List<Hex>();
         public readonly int[] Hp;
         public readonly int[] ActionPoints;
+        public readonly Dictionary<Hex,int> Acid = new Dictionary<Hex,int>();
+        public int Experience { get; private set; }
+        public int Level { get; private set; } = 1;
+        public int UltimateCharge { get; private set; }
+        public bool UltimateUsed { get; private set; }
+        public bool IsGastric(int car) => car>0 && car%2==0;
+        public bool Supports(int car, BallistaSkill skill) => car>0 && car<CarCount &&
+            (IsGastric(car) ? skill==BallistaSkill.Crachat || skill==BallistaSkill.Flaque :
+             skill==BallistaSkill.Trait || skill==BallistaSkill.Triple || skill==BallistaSkill.Explosif);
         public int MaxActionPoints = 2;
         public const int MaxWagons = 5;
         public int CarCount { get; private set; }
@@ -146,14 +155,14 @@ namespace Tactical
             for (int car=1; car<CarCount; car++) ActionPoints[car]=MaxActionPoints;
         }
 
-        public bool CanAct => State==Phase.Planification &&
-            Enumerable.Range(1,CarCount-1).Any(car=>Hp[car]>0 && ActionPoints[car]>0);
+        public bool CanAct => State==Phase.Planification && (UltimateCharge>=5 && !UltimateUsed ||
+            Enumerable.Range(1,CarCount-1).Any(car=>Hp[car]>0 && ActionPoints[car]>0));
 
-        public int Cost(BallistaSkill skill) => skill==BallistaSkill.Trait ? 1 : 2;
+        public int Cost(BallistaSkill skill) => skill==BallistaSkill.Trait || skill==BallistaSkill.Crachat ? 1 : 2;
 
         public bool CanTarget(int car, Hex target, BallistaSkill skill)
         {
-            if (!Enum.IsDefined(typeof(BallistaSkill),skill) || car<1 || car>=CarCount || !InRange(car,target)) return false;
+            if (!Enum.IsDefined(typeof(BallistaSkill),skill) || !Supports(car,skill) || !InRange(car,target)) return false;
             if (skill!=BallistaSkill.Triple) return true;
             var centre=Midpoint2(car);
             int q=2*target.Q-centre.Q, r=2*target.R-centre.R;
@@ -163,7 +172,7 @@ namespace Tactical
         public IEnumerable<Hex> Affected(int car, Hex target, BallistaSkill skill)
         {
             if (!CanTarget(car,target,skill)) return Enumerable.Empty<Hex>();
-            if (skill==BallistaSkill.Explosif)
+            if (skill==BallistaSkill.Explosif || skill==BallistaSkill.Crachat || skill==BallistaSkill.Flaque)
                 return Enumerable.Range(0,6).Select(d=>target.Step(d)).Append(target).Where(Inside).Distinct();
             if (skill==BallistaSkill.Trait) return Ray(car,target);
             var centre=Midpoint2(car);
@@ -186,8 +195,32 @@ namespace Tactical
             Shooter=car;
             Shot=Affected(car,target,skill).ToArray();
             ActionPoints[car]-=Cost(skill);
-            Enemies.RemoveAll(h=>Shot.Contains(h));
+            int defeated=Enemies.RemoveAll(h=>Shot.Contains(h));
+            GainExperience(defeated);
+            if (skill==BallistaSkill.Flaque)
+                foreach (var cell in Shot) Acid[cell]=2;
             return true;
+        }
+
+        void GainExperience(int amount)
+        {
+            Experience+=amount;
+            while (Experience>=Level*5) { Experience-=Level*5; Level++; }
+        }
+
+        public bool UseUltimate()
+        {
+            if (State!=Phase.Planification || UltimateUsed || UltimateCharge<5) return false;
+            UltimateUsed=true;
+            UltimateCharge=0;
+            GainExperience(Enemies.RemoveAll(h=>Gap(0,h)<=2));
+            return true;
+        }
+
+        public IEnumerable<Hex> Danger()
+        {
+            return Enemies.SelectMany(h=>Enumerable.Range(0,6).Select(d=>h.Step(d)))
+                .Where(Inside).Distinct();
         }
 
         void Spawn(int count)
@@ -244,7 +277,9 @@ namespace Tactical
                     .OrderBy(j=>Gap(j,h)).First();
                 if (Gap(target,h)==1)
                 {
-                    Hp[target] = Math.Max(0,Hp[target]-rules.attack);
+                    int damage=Math.Min(Hp[target],rules.attack);
+                    Hp[target] -= damage;
+                    UltimateCharge=Math.Min(5,UltimateCharge+damage);
                     if (target>0 && Hp[target]==0)
                     {
                         for (int car=target; car<CarCount; car++)
@@ -264,11 +299,20 @@ namespace Tactical
             if (State!=Phase.Planification) yield break;
             yield return State = Phase.Validation;
             int crushed = Enemies.RemoveAll(h=>h.Equals(Track[Head+1]));
-            Hp[0] = Math.Max(0,Hp[0]-crushed*rules.collision);
+            int collisionDamage=Math.Min(Hp[0],crushed*rules.collision);
+            Hp[0] -= collisionDamage;
+            UltimateCharge=Math.Min(5,UltimateCharge+collisionDamage);
+            GainExperience(crushed);
             if (Hp[0]>0)
             {
                 Head++;
                 yield return State = Phase.Convoi;
+                GainExperience(Enemies.RemoveAll(h=>Acid.ContainsKey(h)));
+                foreach (var cell in Acid.Keys.ToArray())
+                {
+                    Acid[cell]--;
+                    if (Acid[cell]<=0) Acid.Remove(cell);
+                }
                 Act();
                 yield return State = Phase.Monstres;
                 if (Turn%Math.Max(1,rules.interval)==0) Spawn(rules.wave);
@@ -277,7 +321,7 @@ namespace Tactical
             yield return State = Phase.Bilan;
             if (Hp[0]==0) State = Phase.Défaite;
             else if (Head==Track.Count-1) State = Phase.Victoire;
-            else { Turn++; RestoreActions(); State = Phase.Planification; }
+            else { Turn++; UltimateUsed=false; RestoreActions(); State = Phase.Planification; }
         }
     }
 }

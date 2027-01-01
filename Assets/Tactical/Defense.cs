@@ -22,6 +22,7 @@ namespace Tactical
         Hex? hover;
         int selected;
         BallistaSkill skill;
+        bool showDanger;
         const float Root3 = 1.7320508f;
         static Vector3 World(Hex h) => new Vector3(1.5f*h.Q,0,Root3*(h.R+.5f*h.Q));
         static Quaternion Face(Vector3 delta) => Quaternion.LookRotation(delta,Vector3.up);
@@ -119,6 +120,8 @@ namespace Tactical
             board = new GameObject("Plateau").transform;
             game = new Battle(settings);
             selected = 0;
+            skill = BallistaSkill.Trait;
+            showDanger = false;
             hover = null;
             pan = Vector3.zero;
             cam.orthographicSize = 13;
@@ -200,11 +203,14 @@ namespace Tactical
 
         void Highlight()
         {
+            var danger = showDanger ? new HashSet<Hex>(game.Danger()) : new HashSet<Hex>();
             foreach (var pair in tiles)
             {
                 var h = pair.Key;
                 string color = game.Track.Contains(h) ? "Path" : "Ground";
                 if (game.Track.Last().Distance(h)==0) color="Goal";
+                if (game.Acid.ContainsKey(h)) color="Goal";
+                if (danger.Contains(h)) color="Red";
                 if (selected!=0 && game.CanTarget(selected,h,skill)) color="Axis";
                 pair.Value.sharedMaterial = paints[color];
             }
@@ -252,6 +258,8 @@ namespace Tactical
         {
             var k = Keyboard.current;
             var mouse = Mouse.current;
+            bool dangerNow=k!=null && (k.leftShiftKey.isPressed || k.rightShiftKey.isPressed);
+            if (dangerNow!=showDanger) { showDanger=dangerNow; Highlight(); }
             if (k!=null)
             {
                 if (k.cKey.wasPressedThisFrame) pan = Vector3.zero;
@@ -291,7 +299,8 @@ namespace Tactical
                     Sync();
                     if (!game.CanAct) { EndTurn(); return; }
                 }
-                else if (i>0 && game.Hp[i]>0) selected = i;
+                else if (i>0 && game.Hp[i]>0)
+                { selected = i; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; }
                 changed = true;
             }
             if (changed) Highlight();
@@ -366,13 +375,20 @@ namespace Tactical
             GUILayout.Label($"Parcours   {game.Head-game.DepartureIndex} / {game.Track.Count-1-game.DepartureIndex}     •     {game.Enemies.Count} monstres");
             GUILayout.Space(6);
             GUILayout.Label($"Locomotive     {game.Hp[0]} PV");
+            GUILayout.Label($"Niveau {game.Level}   XP {game.Experience}/{game.Level*5}");
+            GUI.enabled = game.State==Phase.Planification && game.UltimateCharge>=5 && !game.UltimateUsed;
+            if (GUILayout.Button($"Onde de choc · {game.UltimateCharge}/5"))
+            {
+                game.UseUltimate(); Sync(); Highlight();
+                if (!game.CanAct) EndTurn();
+            }
             GUI.enabled = game.State==Phase.Planification;
             for (int i=1; i<game.CarCount; i++)
             {
                 string status = $"{game.ActionPoints[i]} PA";
                 GUI.backgroundColor = selected==i ? Color.cyan : Color.white;
                 if (GUILayout.Button($"B{i}     {game.Hp[i]} PV      {status}",GUILayout.Height(27)) && game.Hp[i]>0)
-                { selected=i; Highlight(); }
+                { selected=i; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; Highlight(); }
             }
             GUI.backgroundColor = Color.white;
             GUI.enabled = selected!=0 && game.State==Phase.Planification;
@@ -380,6 +396,7 @@ namespace Tactical
             {
                 foreach (BallistaSkill option in System.Enum.GetValues(typeof(BallistaSkill)))
                 {
+                    if (!game.Supports(selected,option)) continue;
                     GUI.backgroundColor = skill==option ? Color.cyan : Color.white;
                     if (GUILayout.Button($"{option} · {game.Cost(option)} PA")) { skill=option; Highlight(); }
                 }
