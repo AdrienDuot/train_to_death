@@ -8,6 +8,18 @@ void Check(bool condition, string name)
     if (!condition) throw new Exception(name);
     Console.WriteLine("OK " + name);
 }
+void ResolveRewards(Battle battle)
+{
+    while (battle.PendingRewards>0 && battle.State==Planification)
+        if (!battle.ChooseUpgrade(0,battle.CarCount>1 ? 1 : 0))
+            throw new Exception("reward");
+}
+void CompleteTurn(Battle battle)
+{
+    ResolveRewards(battle);
+    battle.Resolve().ToList();
+    ResolveRewards(battle);
+}
 Battle Empty() => new Battle(new Rules { initial=0, wave=0 });
 var b = Empty();
 var center = Hex.Cell(7,10);
@@ -15,7 +27,7 @@ var axes = Enumerable.Range(0,6);
 Check(axes.Select(d=>center.Step(d)).Distinct().Count()==6 &&
     axes.All(d=>center.Step(d).Distance(center)==1 && center.Step(d).Step((d+3)%6).Equals(center)), "neighbors");
 Check(b.Track.All(b.Inside) && b.Track.Distinct().Count()==b.Track.Count, "route");
-for (int i=0;i<8;i++) b.Resolve().ToList();
+for (int i=0;i<8;i++) CompleteTurn(b);
 Check(axes.All(d=>b.Ray(1,b.Car(1).Step(d,2)).Last().Equals(b.Car(1).Step(d,2))),"axes");
 Check(!b.Fire(1,b.Car(1).Step(0,8)) && b.Fire(1,b.Car(1).Step(1)) && b.Fire(1,b.Car(1).Step(2)) && !b.Fire(1,b.Car(1)),"action points");
 var paths=0;
@@ -56,7 +68,7 @@ while (route.State==Planification)
             paths++;
         }
     }
-    route.Resolve().ToList();
+    CompleteTurn(route);
 }
 Console.WriteLine($"Hex: {paths} trajectories OK");
 var phases = b.Resolve().GetEnumerator();
@@ -76,7 +88,7 @@ while (firing.MoveNext() && firing.Current!=Convoi) {}
 Check(b.Shot.Last().Equals(far) && b.Enemies.SequenceEqual(new[]{beyond}),"off-axis piercing stops at target");
 b=Empty();
 b.Enemies.Add(b.Track[8]);
-b.Resolve().ToList();
+CompleteTurn(b);
 Check(b.Hp[0]==23 && b.Head==8 && b.Enemies.Count==0,"collision");
 for (int car=0;car<3;car++)
 {
@@ -84,7 +96,7 @@ for (int car=0;car<3;car++)
     var enemy=b.Track[8-2*car].Step(2);
     b.Enemies.Add(enemy);
     int before=b.Hp[car];
-    b.Resolve().ToList();
+    CompleteTurn(b);
     Check(b.Hp[car]==before-1,"attack "+car);
 }
 b=Empty();
@@ -95,7 +107,7 @@ while (b.State==Planification)
     var cells = Enumerable.Range(0,3).SelectMany(i=>new[]{b.Car(i),b.Rear(i)}).ToArray();
     if (cells.Distinct().Count()!=6 || cells.Any(h=>!b.Inside(h)||b.At(h)<0)) throw new Exception("footprint");
     int head=b.Head;
-    b.Resolve().ToList();
+    CompleteTurn(b);
     if (b.Head!=head+1 || b.Car(1).Distance(b.Car(0))!=2 || b.Car(2).Distance(b.Car(1))!=2)
         throw new Exception("convoy");
 }
@@ -103,26 +115,26 @@ Check(b.State==Victoire && !b.Resolve().Any(),"turns, bends, victory");
 b=Empty();
 b.Hp[0]=1;
 b.Enemies.Add(b.Track[8]);
-b.Resolve().ToList();
+CompleteTurn(b);
 Check(b.State==Défaite && b.Head==7,"defeat");
 b=Empty();
 var distant=b.Track[8].Step(1,3);
 b.Enemies.Add(distant);
-b.Resolve().ToList();
+CompleteTurn(b);
 Check(b.Enemies.Single().Distance(b.Car(0))==2 && b.Hp.Sum()==44,"move without attack");
 b=new Battle(new Rules {initial=0});
-b.Resolve().ToList();
-b.Resolve().ToList();
+CompleteTurn(b);
+CompleteTurn(b);
 Check(b.Enemies.Count==5 && b.Enemies.Any(b.Track.Contains) && b.Enemies.All(h=> Enumerable.Range(0,3).All(i=>b.Gap(i,h)>=3)), "reinforcements");
 Check(new Battle(new Rules()).Enemies.SequenceEqual(new Battle(new Rules()).Enemies),"reproducibility");
 b=Empty();
 b.Enemies.Add(b.Track[8]);
 b.Fire(1,b.Track[8]);
-b.Resolve().ToList();
+CompleteTurn(b);
 Check(b.Shot.Last().Equals(b.Track[8]) && b.Hp[0]==24 && b.Enemies.Count==0,"over engine");
 b=Empty();
 b.Enemies.AddRange(new[]{b.Track[8],b.Track[8].Step(1),b.Track[8].Step(5)});
-b.Resolve().ToList();
+CompleteTurn(b);
 Check(b.Enemies.Count==2 && !b.Enemies.Contains(b.Track[8]),"only front cell crushed");
 int wins=0;
 for (int seed=0;seed<50;seed++)
@@ -133,13 +145,15 @@ for (int seed=0;seed<50;seed++)
         for (int i=1;i<=2;i++)
             foreach (var h in b.Enemies.OrderByDescending(h=>h.Row))
                 if (b.Fire(i,h)) break;
+        ResolveRewards(b);
         foreach (var phase in b.Resolve())
             if (b.Enemies.Distinct().Count()!=b.Enemies.Count || b.Enemies.Any(h=>!b.Inside(h)||b.At(h)>=0))
                 throw new Exception("overlap "+seed);
     }
+    ResolveRewards(b);
     if (b.State==Victoire) wins++;
     var idle=new Battle(new Rules {seed=seed});
-    while (idle.State==Planification) idle.Resolve().ToList();
+    while (idle.State==Planification) CompleteTurn(idle);
     if (seed==new Rules().seed) Check(idle.State==Défaite && b.State==Victoire,"default scenario with and without shooting");
 }
 Console.WriteLine("50 simulations, no overlaps, wins: "+wins);
@@ -157,7 +171,7 @@ while (full.State==Planification)
     if (full.CarCount!=6 || occupied.Distinct().Count()!=12 ||
         occupied.Any(h=>!full.Inside(h)))
         throw new Exception("five-wagon occupancy");
-    full.Resolve().ToList();
+    CompleteTurn(full);
 }
 Check(full.State==Victoire,"five wagons through all bends");
 
@@ -169,11 +183,11 @@ foreach (int broken in new[]{3,1})
     convoy.Hp[broken]=1;
     var next=convoy.Track[convoy.Index(broken)+1];
     convoy.Enemies.Add(next.Step(2));
-    convoy.Resolve().ToList();
+    CompleteTurn(convoy);
     Check(convoy.CarCount==broken && convoy.Hp.Skip(broken).All(hp=>hp==0) &&
         !convoy.Fire(broken,next) && convoy.At(next)==-1,"cascade at wagon "+broken);
     convoy.Enemies.Clear();
-    while (convoy.State==Planification) convoy.Resolve().ToList();
+    while (convoy.State==Planification) CompleteTurn(convoy);
     Check(convoy.State==Victoire,"continues after cascade at wagon "+broken);
 }
 
@@ -187,7 +201,7 @@ Check(actions.Fire(1,victim) && !actions.Fire(1,victim) && actions.CanAct,
 Check(actions.Fire(2,actions.Car(2),BallistaSkill.Crachat) && actions.Fire(2,actions.Car(2),BallistaSkill.Crachat) &&
     !actions.CanAct, "all wagons exhausted");
 var headBeforeActions=actions.Head;
-actions.Resolve().ToList();
+CompleteTurn(actions);
 Check(actions.Head==headBeforeActions+1 && actions.ActionPoints[1]==2 &&
     actions.ActionPoints[2]==2 && actions.CanAct, "turn reset");
 var abilities = new Battle(new Rules {initial=0,wave=0});
@@ -211,19 +225,29 @@ Check(!gastric.Fire(2,pool,BallistaSkill.Triple) &&
     gastric.Fire(2,pool,BallistaSkill.Flaque) && gastric.Acid.Count==7,
     "gastric skill and pool");
 gastric.Enemies.Add(pool);
-gastric.Resolve().ToList();
+CompleteTurn(gastric);
 Check(!gastric.Enemies.Contains(pool) && gastric.Acid.Count==7 &&
     gastric.Experience==1, "pool damage and experience");
-gastric.Resolve().ToList();
+CompleteTurn(gastric);
 Check(gastric.Acid.Count==0, "pool expires");
 var ultimate = new Battle(new Rules {initial=0,wave=0});
 Check(!ultimate.UseUltimate(),"ultimate requires charge");
 for (int i=0;i<5;i++)
 {
     ultimate.Enemies.Add(ultimate.Track[ultimate.Head+1]);
-    ultimate.Resolve().ToList();
+    CompleteTurn(ultimate);
 }
 Check(ultimate.UltimateCharge==5 && ultimate.CanAct,"ultimate charged by damage");
 ultimate.Enemies.Add(ultimate.Car(0).Step(1,2));
 Check(ultimate.UseUltimate() && ultimate.Enemies.Count==0 &&
     !ultimate.UseUltimate(),"ultimate consumes charge");
+var progression = new Battle(new Rules { initial=0, wave=0 });
+foreach (var cell in progression.Affected(1,progression.Car(1).Step(1,3),BallistaSkill.Explosif).Take(5))
+    progression.Enemies.Add(cell);
+Check(progression.Fire(1,progression.Car(1).Step(1,3),BallistaSkill.Explosif) &&
+    progression.Level==2 && progression.PendingRewards==1 && progression.Offers.Count==3,
+    "level reward");
+Check(!progression.Fire(2,progression.Car(2),BallistaSkill.Crachat) &&
+    !progression.Resolve().Any(), "reward locks actions and turn");
+Check(progression.ChooseUpgrade(0,1) && progression.PendingRewards==0,
+    "reward choice unlocks play");

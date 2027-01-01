@@ -34,6 +34,8 @@ namespace Tactical
         public int engine = 24, wagon = 10, range = 7, collision = 1, attack = 1;
     }
 
+    public enum Upgrade { Hull, Repair, WagonActions, WagonRepair, WagonHealth }
+
     public enum BallistaSkill { Trait, Triple, Explosif, Crachat, Flaque }
 
     public enum Phase { Planification, Validation, Tir, Convoi, Monstres, Renforts, Bilan, Victoire, Défaite }
@@ -46,6 +48,10 @@ namespace Tactical
         public readonly List<Hex> Enemies = new List<Hex>();
         public readonly int[] Hp;
         public readonly int[] ActionPoints;
+        public readonly int[] MaximumActions;
+        public readonly int[] MaximumHealth;
+        public readonly List<Upgrade> Offers = new List<Upgrade>();
+        public int PendingRewards { get; private set; }
         public readonly Dictionary<Hex,int> Acid = new Dictionary<Hex,int>();
         public int Experience { get; private set; }
         public int Level { get; private set; } = 1;
@@ -89,6 +95,8 @@ namespace Tactical
             Hp = Enumerable.Repeat(rules.wagon, CarCount).ToArray();
             Hp[0] = rules.engine;
             ActionPoints = new int[CarCount];
+            MaximumActions = Enumerable.Repeat(2,CarCount).ToArray();
+            MaximumHealth = (int[])Hp.Clone();
             RestoreActions();
             Hex p = Hex.Cell(rules.width/2, 0);
             Track.Add(p);
@@ -152,10 +160,10 @@ namespace Tactical
 
         void RestoreActions()
         {
-            for (int car=1; car<CarCount; car++) ActionPoints[car]=MaxActionPoints;
+            for (int car=1; car<CarCount; car++) ActionPoints[car]=MaximumActions[car];
         }
 
-        public bool CanAct => State==Phase.Planification && (UltimateCharge>=5 && !UltimateUsed ||
+        public bool CanAct => State==Phase.Planification && PendingRewards==0 && (UltimateCharge>=5 && !UltimateUsed ||
             Enumerable.Range(1,CarCount-1).Any(car=>Hp[car]>0 && ActionPoints[car]>0));
 
         public int Cost(BallistaSkill skill) => skill==BallistaSkill.Trait || skill==BallistaSkill.Crachat ? 1 : 2;
@@ -190,7 +198,7 @@ namespace Tactical
 
         public bool Fire(int car, Hex target, BallistaSkill skill = BallistaSkill.Trait)
         {
-            if (State!=Phase.Planification || !CanTarget(car,target,skill) ||
+            if (State!=Phase.Planification || PendingRewards>0 || !CanTarget(car,target,skill) ||
                 Hp[car]<=0 || ActionPoints[car]<Cost(skill)) return false;
             Shooter=car;
             Shot=Affected(car,target,skill).ToArray();
@@ -205,12 +213,52 @@ namespace Tactical
         void GainExperience(int amount)
         {
             Experience+=amount;
-            while (Experience>=Level*5) { Experience-=Level*5; Level++; }
+            while (Experience>=Level*5)
+            {
+                Experience-=Level*5;
+                Level++;
+                PendingRewards++;
+            }
+            if (PendingRewards>0 && Offers.Count==0) RollOffers();
+        }
+
+        void RollOffers()
+        {
+            var pool = new List<Upgrade> { Upgrade.Hull, Upgrade.Repair };
+            if (CarCount>1) pool.AddRange(new[] { Upgrade.WagonActions, Upgrade.WagonRepair, Upgrade.WagonHealth });
+            Offers.Clear();
+            while (Offers.Count<3)
+            {
+                if (pool.Count==0) pool.AddRange(new[] { Upgrade.Hull, Upgrade.Repair });
+                int index=random.Next(pool.Count);
+                Offers.Add(pool[index]);
+                pool.RemoveAt(index);
+            }
+        }
+
+        public bool ChooseUpgrade(int offer, int car)
+        {
+            if (State!=Phase.Planification || PendingRewards==0 || offer<0 || offer>=Offers.Count) return false;
+            Upgrade upgrade=Offers[offer];
+            bool wagon=upgrade==Upgrade.WagonActions || upgrade==Upgrade.WagonRepair || upgrade==Upgrade.WagonHealth;
+            if (wagon && (car<1 || car>=CarCount)) return false;
+            switch (upgrade)
+            {
+                case Upgrade.Hull: MaximumHealth[0]+=3; Hp[0]+=3; break;
+                case Upgrade.Repair: Hp[0]=Math.Min(MaximumHealth[0],Hp[0]+5); break;
+                case Upgrade.WagonActions: MaximumActions[car]++; ActionPoints[car]++; break;
+                case Upgrade.WagonRepair: Hp[car]=Math.Min(MaximumHealth[car],Hp[car]+5); break;
+                case Upgrade.WagonHealth: MaximumHealth[car]+=3; Hp[car]+=3; break;
+            }
+            PendingRewards--;
+            Offers.Clear();
+            if (PendingRewards>0) RollOffers();
+            return true;
         }
 
         public bool UseUltimate()
         {
-            if (State!=Phase.Planification || UltimateUsed || UltimateCharge<5) return false;
+            if (State!=Phase.Planification || PendingRewards>0 || UltimateUsed || UltimateCharge<5) return false;
             UltimateUsed=true;
             UltimateCharge=0;
             GainExperience(Enemies.RemoveAll(h=>Gap(0,h)<=2));
@@ -288,6 +336,7 @@ namespace Tactical
                             ActionPoints[car]=0;
                         }
                         CarCount=target;
+                        if (PendingRewards>0) RollOffers();
                     }
                 }
                 else Enemies[i] = Approach(h,target);
@@ -296,7 +345,7 @@ namespace Tactical
 
         public IEnumerable<Phase> Resolve()
         {
-            if (State!=Phase.Planification) yield break;
+            if (State!=Phase.Planification || PendingRewards>0) yield break;
             yield return State = Phase.Validation;
             int crushed = Enemies.RemoveAll(h=>h.Equals(Track[Head+1]));
             int collisionDamage=Math.Min(Hp[0],crushed*rules.collision);

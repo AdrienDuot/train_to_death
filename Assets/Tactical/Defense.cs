@@ -199,7 +199,7 @@ namespace Tactical
             }
         }
 
-        bool CanAim => selected!=0 && hover.HasValue && game.CanTarget(selected,hover.Value,skill);
+        bool CanAim => game.PendingRewards==0 && selected!=0 && hover.HasValue && game.CanTarget(selected,hover.Value,skill);
 
         void Highlight()
         {
@@ -253,7 +253,7 @@ namespace Tactical
         }
 
         void Follow() => transform.position = cars[Mathf.Min(1,game.CarCount-1)].position + pan - transform.forward*45;
-        float Scale => Mathf.Min(1,Screen.height/590f,Screen.width/600f);
+        float Scale => Mathf.Min(1,Screen.height/740f,Screen.width/600f);
         void Update()
         {
             var k = Keyboard.current;
@@ -269,12 +269,12 @@ namespace Tactical
             if (mouse!=null && mouse.scroll.y.ReadValue()!=0)
                 cam.orthographicSize = Mathf.Clamp(cam.orthographicSize-Mathf.Sign(mouse.scroll.y.ReadValue()),4,26);
             Follow();
-            if (game.State!=Phase.Planification) return;
+            if (game.State!=Phase.Planification || game.PendingRewards>0) return;
             if (k!=null && k.spaceKey.wasPressedThisFrame) { EndTurn(); return; }
             if (mouse==null) return;
             Vector2 cursor = mouse.position.ReadValue();
             Hex? next = null;
-            if (cursor.x>240*Scale || Screen.height-cursor.y>565*Scale)
+            if (cursor.x>240*Scale || Screen.height-cursor.y>715*Scale)
             {
                 var ray = cam.ScreenPointToRay(cursor);
                 if (new Plane(Vector3.up,0).Raycast(ray,out float t))
@@ -314,7 +314,7 @@ namespace Tactical
 
         void EndTurn()
         {
-            if (game.State!=Phase.Planification) return;
+            if (game.State!=Phase.Planification || game.PendingRewards>0) return;
             selected = 0;
             hover = null;
             Highlight();
@@ -366,10 +366,10 @@ namespace Tactical
             if (game==null) return;
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale,Scale,1));
             GUI.color = new Color(.04f,.07f,.11f,.94f);
-            GUI.DrawTexture(new Rect(10,10,224,550),Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(10,10,224,700),Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.backgroundColor = Color.white;
-            GUILayout.BeginArea(new Rect(23,20,198,534));
+            GUILayout.BeginArea(new Rect(23,20,198,684));
             GUILayout.Label("<b>TRAIN TO DEATH</b>");
             GUILayout.Label($"Tour {game.Turn}    /    {game.State}");
             GUILayout.Label($"Parcours   {game.Head-game.DepartureIndex} / {game.Track.Count-1-game.DepartureIndex}     •     {game.Enemies.Count} monstres");
@@ -403,11 +403,32 @@ namespace Tactical
                 GUI.backgroundColor = Color.white;
             }
             if (GUILayout.Button("Désélectionner · clic droit")) Pass();
-            GUI.enabled = game.State==Phase.Planification;
+            GUI.enabled = game.State==Phase.Planification && game.PendingRewards==0;
             GUI.backgroundColor = new Color(1,.67f,.21f);
             if (GUILayout.Button("Terminer le tour  ·  Espace",GUILayout.Height(32))) EndTurn();
             GUI.enabled = true;
             GUI.backgroundColor = Color.white;
+            if (game.PendingRewards>0 && game.State==Phase.Planification)
+            {
+                GUILayout.Label("Choisis une amélioration");
+                for (int i=0; i<game.Offers.Count; i++)
+                {
+                    var offer=game.Offers[i];
+                    bool wagon=offer==Upgrade.WagonActions || offer==Upgrade.WagonHealth || offer==Upgrade.WagonRepair;
+                    string label=offer==Upgrade.Hull ? "Locomotive : +3 PV max" :
+                        offer==Upgrade.Repair ? "Locomotive : +5 PV" :
+                        offer==Upgrade.WagonActions ? "Wagon : +1 PA" :
+                        offer==Upgrade.WagonHealth ? "Wagon : +3 PV max" : "Wagon : +5 PV";
+                    GUI.enabled=!wagon || selected>0;
+                    if (GUILayout.Button(label) && game.ChooseUpgrade(i,selected))
+                    {
+                        Sync(); Highlight();
+                        if (game.PendingRewards==0 && !game.CanAct && game.CarCount>1) EndTurn();
+                    }
+                }
+                GUI.enabled=true;
+                if (selected==0 && game.CarCount>1) GUILayout.Label("Sélectionne un wagon pour ses bonus");
+            }
             if (GUILayout.Button("Recommencer")) Restart();
             GUILayout.Label("Flèches · Molette · C recentre");
             GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Vise dans le disque bleu");
