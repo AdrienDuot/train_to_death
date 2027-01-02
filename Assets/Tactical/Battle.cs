@@ -36,6 +36,7 @@ namespace Tactical
         public int nestCount;
         public int nestInterval = 2;
         public int corpseLifetime = 2;
+        public int obstacleCount;
         public int startingWagons = 2;
         public int width = 15, height = 25, seed = 31;
         public int initial = 12, wave = 5, interval = 2, clearance = 3;
@@ -69,13 +70,14 @@ namespace Tactical
             HasSwitch && (h.Equals(DefaultBranch) || h.Equals(AlternateBranch));
         public readonly List<Hex> Enemies = new List<Hex>();
         public readonly Dictionary<Hex,int> Nests = new Dictionary<Hex,int>();
+        public readonly Dictionary<Hex,int> Obstacles = new Dictionary<Hex,int>();
         // Each value is the turn at the end of which one corpse expires.
         public readonly Dictionary<Hex,List<int>> Corpses = new Dictionary<Hex,List<int>>();
         readonly Dictionary<Hex,EnemyKind> enemyKinds = new Dictionary<Hex,EnemyKind>();
         public EnemyKind KindAt(Hex cell) => enemyKinds.TryGetValue(cell,out var kind) ? kind : EnemyKind.Grouillant;
         public bool AddEnemy(Hex cell, EnemyKind kind)
         {
-            if (!Enum.IsDefined(typeof(EnemyKind),kind) || !Inside(cell) || At(cell)>=0 || Nests.ContainsKey(cell) || Enemies.Contains(cell)) return false;
+            if (!Enum.IsDefined(typeof(EnemyKind),kind) || !Inside(cell) || At(cell)>=0 || Nests.ContainsKey(cell) || Obstacles.ContainsKey(cell) || Enemies.Contains(cell)) return false;
             Enemies.Add(cell);
             if (kind!=EnemyKind.Grouillant) enemyKinds[cell]=kind;
             return true;
@@ -230,6 +232,7 @@ namespace Tactical
             }
             Reveal();
             CreateNests();
+            CreateObstacles();
             Spawn(rules.initial);
         }
 
@@ -274,7 +277,11 @@ namespace Tactical
                     Clip(dq-dr,q-r,ref enter,ref exit))
                     hits.Add((enter,cell));
             }
-            foreach (var hit in hits.OrderBy(h=>h.time).ThenBy(h=>h.cell.Q).ThenBy(h=>h.cell.R)) yield return hit.cell;
+            foreach (var hit in hits.OrderBy(h=>h.time).ThenBy(h=>h.cell.Q).ThenBy(h=>h.cell.R))
+            {
+                yield return hit.cell;
+                if (Obstacles.ContainsKey(hit.cell)) yield break;
+            }
         }
 
         void RestoreActions()
@@ -301,7 +308,7 @@ namespace Tactical
         public Hex ExplosiveImpact(int car, Hex target)
         {
             foreach (var cell in Ray(car,target))
-                if (Enemies.Contains(cell) || Nests.ContainsKey(cell)) return cell;
+                if (Enemies.Contains(cell) || Nests.ContainsKey(cell) || Obstacles.ContainsKey(cell)) return cell;
             return target;
         }
 
@@ -336,12 +343,17 @@ namespace Tactical
             Shooter=car;
             Shot=Affected(car,target,skill).ToArray();
             ActionPoints[car]-=Cost(skill);
-            if (activatesSwitch)
+            if (activatesSwitch && Shot.Contains(Lever))
             {
                 AlternateSelected=!AlternateSelected;
                 Track[SwitchIndex+1]=AlternateSelected ? AlternateBranch : DefaultBranch;
             }
             int defeated=RemoveEnemies(h=>Shot.Contains(h));
+            foreach (var obstacle in Obstacles.Keys.Where(h=>Shot.Contains(h)).ToArray())
+            {
+                Obstacles[obstacle]--;
+                if (Obstacles[obstacle]<=0) Obstacles.Remove(obstacle);
+            }
             foreach (var nest in Nests.Keys.Where(h=>Shot.Contains(h)).ToArray())
             {
                 Nests[nest]--;
@@ -472,12 +484,33 @@ namespace Tactical
             }
         }
 
+        void CreateObstacles()
+        {
+            var candidates=new List<Hex>();
+            for (int y=0;y<rules.height;y++)
+            for (int x=0;x<rules.width;x++)
+            {
+                var cell=Hex.Cell(x,y);
+                if (!IsRail(cell) && !Nests.ContainsKey(cell) &&
+                    (!HasSwitch || !cell.Equals(Lever)) &&
+                    Enumerable.Range(0,CarCount).Min(i=>Gap(i,cell))>=3)
+                    candidates.Add(cell);
+            }
+            for (int i=0;i<Math.Max(0,rules.obstacleCount) && candidates.Count>0;i++)
+            {
+                int index=random.Next(candidates.Count);
+                var cell=candidates[index];
+                Obstacles[cell]=2;
+                candidates.RemoveAll(h=>h.Distance(cell)<2);
+            }
+        }
+
         void SpawnFromNests()
         {
             foreach (var nest in Nests.Keys.OrderBy(h=>h.Q).ThenBy(h=>h.R))
             {
                 var candidates=Enumerable.Range(0,6).Select(d=>nest.Step(d))
-                    .Where(h=>Inside(h) && At(h)<0 && !Enemies.Contains(h) && !Nests.ContainsKey(h)).ToArray();
+                    .Where(h=>Inside(h) && At(h)<0 && !Enemies.Contains(h) && !Nests.ContainsKey(h) && !Obstacles.ContainsKey(h)).ToArray();
                 if (candidates.Length==0) continue;
                 Hex cell=candidates[random.Next(candidates.Length)];
                 AddEnemy(cell,rules.variedEnemies ? (EnemyKind)random.Next(4) : EnemyKind.Grouillant);
@@ -497,7 +530,7 @@ namespace Tactical
                         var h = Hex.Cell(x,y);
                         bool onRail = IsRail(h);
                         if (i==0 ? !onRail : onRail || (x-rail)*(i%2==0 ? -1 : 1)<=0) continue;
-                        if (Enemies.Contains(h) || Nests.ContainsKey(h) || HasSwitch && h.Equals(Lever)) continue;
+                        if (Enemies.Contains(h) || Nests.ContainsKey(h) || Obstacles.ContainsKey(h) || HasSwitch && h.Equals(Lever)) continue;
                         int distance = Enumerable.Range(0,CarCount).Min(j=>Gap(j,h));
                         if (distance>=Math.Max(1,rules.clearance) && distance<=Math.Max(6,rules.clearance))
                             options.Add(h);
@@ -525,7 +558,7 @@ namespace Tactical
                 for (int d=0; d<6; d++)
                 {
                     var h = node.cell.Step(d);
-                    if (!Inside(h) || At(h)>=0 || Nests.ContainsKey(h) || !seen.Add(h)) continue;
+                    if (!Inside(h) || At(h)>=0 || Nests.ContainsKey(h) || Obstacles.ContainsKey(h) || !seen.Add(h)) continue;
                     var first = node.cell.Equals(start) ? h : node.first;
                     if (Gap(target,h)==1) return first;
                     queue.Enqueue((h,first));

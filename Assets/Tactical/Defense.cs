@@ -19,6 +19,7 @@ namespace Tactical
         Renderer leverRenderer;
         readonly List<Transform> creatures = new List<Transform>();
         readonly Dictionary<Hex,GameObject> nestModels = new Dictionary<Hex,GameObject>();
+        readonly Dictionary<Hex,GameObject> obstacleModels = new Dictionary<Hex,GameObject>();
         readonly Dictionary<Hex,GameObject> corpseModels = new Dictionary<Hex,GameObject>();
         Mesh prism;
         Vector3 pan;
@@ -134,6 +135,7 @@ namespace Tactical
             creatures.Clear();
             nestModels.Clear();
             corpseModels.Clear();
+            obstacleModels.Clear();
             for (int x=0; x<settings.width; x++)
             for (int y=0; y<settings.height; y++)
             {
@@ -202,6 +204,26 @@ namespace Tactical
 
         void Sync()
         {
+            foreach (var cell in obstacleModels.Keys.Where(h=>!game.Obstacles.ContainsKey(h)).ToArray())
+            {
+                Destroy(obstacleModels[cell]);
+                obstacleModels.Remove(cell);
+            }
+            foreach (var cell in game.Obstacles.Keys)
+            {
+                if (!obstacleModels.TryGetValue(cell,out var obstacle))
+                {
+                    obstacle=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    obstacle.name="Os fissuré";
+                    Destroy(obstacle.GetComponent<Collider>());
+                    obstacle.transform.SetParent(board,false);
+                    obstacle.transform.position=World(cell)+Vector3.up*.55f;
+                    obstacle.transform.localScale=new Vector3(.8f,1.1f,.45f);
+                    obstacle.GetComponent<Renderer>().sharedMaterial=paints["Steel"];
+                    obstacleModels[cell]=obstacle;
+                }
+                obstacle.SetActive(game.Visible(cell));
+            }
             foreach (var cell in corpseModels.Keys.Where(h=>!game.Corpses.ContainsKey(h)).ToArray())
             {
                 Destroy(corpseModels[cell]);
@@ -280,6 +302,7 @@ namespace Tactical
                 if (game.HasSwitch && h.Equals(game.Track[game.SwitchIndex+1])) color="Focus";
                 if (game.Track.Last().Distance(h)==0) color="Goal";
                 if (game.Nests.ContainsKey(h) && game.Visible(h)) color="Purple";
+                if (game.Obstacles.ContainsKey(h) && game.Visible(h)) color="Steel";
 
                 if (danger.Contains(h)) color="Red";
                 if (selected!=0 && game.CanTarget(selected,h,skill)) color="Axis";
@@ -502,6 +525,8 @@ namespace Tactical
                     game.AlternateSelected ? "Aiguillage : voie alternative" : "Aiguillage : voie initiale");
             if (hover.HasValue && game.Visible(hover.Value) && game.Nests.TryGetValue(hover.Value,out int nestHealth))
                 GUILayout.Label($"Nid survolé : {nestHealth} PV");
+            if (hover.HasValue && game.Visible(hover.Value) && game.Obstacles.TryGetValue(hover.Value,out int obstacleHealth))
+                GUILayout.Label($"Os fissuré : {obstacleHealth} PV");
             if (hover.HasValue && game.Visible(hover.Value) && game.Corpses.TryGetValue(hover.Value,out var remains))
                 GUILayout.Label($"Dépouilles : {remains.Count}");
             GUILayout.Label($"Niveau {game.Level}   XP {game.Experience}/{game.Level*5}");

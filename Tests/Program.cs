@@ -451,3 +451,44 @@ var crushed = new Battle(new Rules {initial=0,wave=0});
 crushed.AddEnemy(crushed.Track[crushed.Head+1],EnemyKind.Grouillant);
 CompleteTurn(crushed);
 Check(crushed.Corpses.Count==0 && crushed.Biomass==1,"crushed enemy consumed without extra biomass");
+var terrain=new Battle(new Rules {initial=0,wave=0,allSkillsForTesting=true});
+var farTarget=terrain.Car(1).Step(1,5);
+var pathCells=terrain.Ray(1,farTarget).Where(h=>terrain.At(h)<0).ToArray();
+var barrier=pathCells[1];
+terrain.Obstacles[barrier]=2;
+terrain.AddEnemy(farTarget,EnemyKind.Grouillant);
+var blockedPreview=terrain.Affected(1,farTarget,BallistaSkill.Trait).ToArray();
+Check(blockedPreview.Last().Equals(barrier) && !blockedPreview.Contains(farTarget), "barrier blocks preview");
+Check(terrain.Fire(1,farTarget) && terrain.Obstacles[barrier]==1 && terrain.Enemies.Contains(farTarget), "barrier takes hit");
+Check(terrain.Fire(1,farTarget) && !terrain.Obstacles.ContainsKey(barrier) && terrain.Enemies.Contains(farTarget), "barrier destroyed");
+CompleteTurn(terrain);
+Check(terrain.Fire(1,farTarget) && !terrain.Enemies.Contains(farTarget), "shot passes after destruction");
+var generatedTerrain=new Battle(new Rules {initial=0,wave=0,nestCount=2,obstacleCount=8,enableSwitch=true});
+Check(generatedTerrain.Obstacles.Count==8 && generatedTerrain.Obstacles.Keys.All(h=>
+    !generatedTerrain.IsRail(h) && !generatedTerrain.Nests.ContainsKey(h) &&
+    !h.Equals(generatedTerrain.Lever) && generatedTerrain.At(h)<0), "obstacles avoid rails and nests");
+for (int seed=0;seed<10;seed++)
+{
+    var encounter=new Battle(new Rules {seed=seed,obstacleCount=8,nestCount=2,
+        enableSwitch=true,enableFog=true,variedEnemies=true});
+    int turns=0;
+    while (encounter.State==Planification && turns++<40)
+    {
+        ResolveRewards(encounter);
+        for (int car=1;car<encounter.CarCount;car++)
+        {
+            var basic=encounter.IsGastric(car) ? BallistaSkill.Crachat : BallistaSkill.Trait;
+            foreach (var enemy in encounter.Enemies.ToArray())
+                if (encounter.Fire(car,enemy,basic)) break;
+        }
+        ResolveRewards(encounter);
+        foreach (var phase in encounter.Resolve())
+            if (encounter.Enemies.Distinct().Count()!=encounter.Enemies.Count ||
+                encounter.Enemies.Any(h=>encounter.At(h)>=0 || encounter.Obstacles.ContainsKey(h) ||
+                    encounter.Nests.ContainsKey(h) || !encounter.Inside(h)))
+                throw new Exception("terrain occupancy");
+        ResolveRewards(encounter);
+    }
+    if (turns>40) throw new Exception("terrain encounter did not finish");
+}
+Console.WriteLine("10 terrain encounters completed without overlaps");

@@ -13,7 +13,7 @@
 - [X] Charger et utiliser l’onde de choc de la locomotive.
 - [ ] Atteindre un niveau et choisir parmi trois récompenses.
 - [ ] Sélectionner un wagon pour lui attribuer un bonus de PV ou de PA.
-- [X] Débloquer le triple tir sur une baliste et tester sa portée.
+- [ ] Débloquer le triple tir sur une baliste et tester sa portée.
 - [ ] Débloquer le trait explosif sur une baliste et tester sa zone. -> le trait explosif ne traverse plus mais percute une unité et explose autour, il faut aussi que les previews jaune soit la bonne preview
 - [ ] Débloquer la flaque corrosive et vérifier sa durée de deux tours. -> pas de changement sur le terrain pour faire la flaque corrosive met la case en vert ou quelque chose de ce genre
 - [ ] Vérifier qu’une compétence ne peut être attribuée à un wagon incompatible.
@@ -65,3 +65,11 @@
 - [ ] Vérifier qu’un ennemi écrasé rapporte une seule biomasse.
 - [ ] Vérifier que les dépouilles hors de vue restent cachées par le brouillard.
 - [ ] Recommencer et vérifier que les dépouilles disparaissent.
+- [ ] Vérifier que les os fissurés apparaissent hors des rails, des nids et du levier.
+- [ ] Survoler un os fissuré et vérifier ses PV.
+- [ ] Viser un ennemi derrière un os et vérifier que le trait s’arrête sur l’obstacle.
+- [ ] Tirer deux fois sur un os et vérifier qu’il disparaît.
+- [ ] Vérifier qu’un tir peut atteindre l’ennemi après destruction de l’obstacle.
+- [ ] Vérifier que les monstres contournent les os.
+- [ ] Vérifier que les os hors de vue sont cachés par le brouillard.
+- [ ] Vérifier qu’un trait bloqué avant le levier ne change pas l’aiguillage.

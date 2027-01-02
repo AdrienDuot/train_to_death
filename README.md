@@ -31,6 +31,10 @@ Attendre la restauration des paquets URP et Input System. Ouvrir
 dans la vue Game. Le plateau est construit au lancement. La scène de démarrage
 SampleScene et la liste des scènes du build restent inchangées.
 
+## Terrain du prototype hexagonal
+
+Huit os fissurés sont placés hors des rails. Ils bloquent les monstres et les tirs. Deux impacts les détruisent. Leur position dépend de la seed.
+
 ## Dépouilles du prototype hexagonal
 
 Les ennemis vaincus laissent des dépouilles non bloquantes pendant deux tours complets. La locomotive gagne une biomasse supplémentaire en passant dessus. Les ennemis écrasés rapportent seulement la biomasse de leur élimination. Ces valeurs sont provisoires.

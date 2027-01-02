@@ -432,6 +432,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   settings:
+    obstacleCount: 8
     nestCount: 2
     nestInterval: 2
     enableFog: 1

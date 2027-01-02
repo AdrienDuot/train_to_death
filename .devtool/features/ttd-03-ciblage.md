@@ -18,3 +18,5 @@ Prévisualiser la portée circulaire, les trajectoires et les zones. Résoudre l
 Référence : [document de conception](../../Docs/04-Combat.md)
 
 Le trait explosif percute le premier ennemi et sa prévisualisation utilise la même zone que les dégâts. Essai Unity à faire.
+
+Les os fissurés bloquent les déplacements ennemis et les tirs. Deux impacts les détruisent. Vérification Unity et équilibrage à effectuer.
