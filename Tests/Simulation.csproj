@@ -3,5 +3,5 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../Assets/Tactical/Battle.cs" /><Compile Include="../Assets/Tactical/SquareBattle.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../Assets/Tactical/Battle.cs" /><Compile Include="../Assets/Tactical/SquareBattle.cs" /><Compile Include="../Assets/Tactical/RunStore.cs" /></ItemGroup>
 </Project>

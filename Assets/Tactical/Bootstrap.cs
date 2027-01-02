@@ -20,7 +20,7 @@ namespace Tactical
             root.Q<Button>("confirm").clicked+=()=>
             {
                 var rules=new Rules {enableSwitch=true,enableFog=true,visionRange=6,
-                    variedEnemies=true,nestCount=2,obstacleCount=8};
+                    variedEnemies=true,variableEnemyHealth=true,nestCount=2,obstacleCount=8};
                 if (RunStore.Start(rules)) SceneManager.LoadScene("Prototype_01");
                 else Refresh();
             };

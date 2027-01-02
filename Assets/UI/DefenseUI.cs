@@ -35,6 +35,16 @@ namespace Tactical
         void RefreshHud()
         {
             if (hudRoot==null || presentingShot) return;
+            var enemyInfo=hudRoot.Q<Label>("enemy-info");
+            if (game!=null)
+            {
+                string target=hover.HasValue && game.Visible(hover.Value) && game.Enemies.Contains(hover.Value)
+                    ? $"{game.KindAt(hover.Value)} : {game.EnemyHealth(hover.Value)}/{game.EnemyMaxHealth(hover.Value)} PV" : "";
+                string damage=game.LastShotDamage>0 ? $"Puissance du dernier tir : {game.LastShotDamage}" : "";
+                enemyInfo.text=target.Length>0 && damage.Length>0 ? target+"  ·  "+damage : target+damage;
+                UiRuntime.Show(enemyInfo,enemyInfo.text.Length>0);
+            }
+            else UiRuntime.Show(enemyInfo,false);
             var sig=new StringBuilder();
             sig.Append(saveFailed).Append('|').Append(showMap).Append('|').Append(selected).Append('|')
                 .Append(locomotiveSelected).Append('|').Append(skill).Append('|').Append(rewardChoice).Append('|').Append(rewardCar);

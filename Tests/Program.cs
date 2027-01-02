@@ -555,3 +555,88 @@ blastNew.AddEnemy(cellNew,EnemyKind.Grouillant);
 Check(blastNew.Fire(1,cellNew,BallistaSkill.Explosif) &&
     blastNew.Corpses.ContainsKey(cellNew) && blastNew.Biomass==1,
     "new blast casualties retain corpses");
+
+// Experimental enemy health: partial damage follows moving enemies, with rewards only on death.
+var vitalityRules=new Rules {initial=0,wave=0,allSkillsForTesting=true,gastricEnabled=false,
+    variableEnemyHealth=true,minimumShotDamage=5,maximumShotDamage=5};
+var vitality=new Battle(vitalityRules);
+var tough=vitality.Car(1).Step(1,4);
+Check(vitality.AddEnemy(tough,EnemyKind.Explosif) && vitality.EnemyHealth(tough)==12,
+    "experimental enemies start with class health");
+Check(vitality.Fire(1,tough,BallistaSkill.Trait) && vitality.EnemyHealth(tough)==7 &&
+    vitality.Biomass==0 && vitality.Experience==0 && !vitality.Corpses.ContainsKey(tough),
+    "nonlethal damage gives no kill reward or corpse");
+Check(vitality.Fire(1,tough,BallistaSkill.Trait) && vitality.EnemyHealth(tough)==2,
+    "damage accumulates on a surviving enemy");
+vitality.Resolve().ToList();
+var movedTough=vitality.Enemies.Single();
+Check(vitality.EnemyHealth(movedTough)==2 && vitality.KindAt(movedTough)==EnemyKind.Explosif,
+    "enemy health follows movement");
+Check(vitality.Fire(1,movedTough,BallistaSkill.Trait) && vitality.EnemyHealth(movedTough)==0 &&
+    vitality.Biomass==1 && vitality.Experience==1 && vitality.Corpses.ContainsKey(movedTough),
+    "lethal damage awards a single kill and corpse");
+
+// Independent RNG makes repeated action histories reproduce the same rolls.
+var randomA=new Battle(new Rules {initial=0,wave=0,variableEnemyHealth=true,seed=137});
+var randomB=new Battle(new Rules {initial=0,wave=0,variableEnemyHealth=true,seed=137});
+for (int turn=0;turn<6;turn++)
+{
+    var targetA=randomA.Car(1).Step(1,2);
+    var targetB=randomB.Car(1).Step(1,2);
+    Check(randomA.Fire(1,targetA) && randomB.Fire(1,targetB) &&
+        randomA.LastShotDamage==randomB.LastShotDamage && randomA.LastShotDamage>=5 && randomA.LastShotDamage<=15,
+        "seeded shot damage is deterministic and within range");
+    if (turn<5) { CompleteTurn(randomA); CompleteTurn(randomB); }
+}
+var legacy=new Battle(new Rules {initial=0,wave=0});
+var legacyEnemy=legacy.Car(1).Step(1,3);
+Check(legacy.AddEnemy(legacyEnemy,EnemyKind.Explosif) && legacy.EnemyHealth(legacyEnemy)==1 &&
+    legacy.Fire(1,legacyEnemy) && legacy.Enemies.Count==0 && legacy.LastShotDamage==1,
+    "legacy runs retain one-hit enemy rules");
+var acidVitals=new Battle(new Rules {initial=0,wave=0,allSkillsForTesting=true,
+    variableEnemyHealth=true,minimumShotDamage=5,maximumShotDamage=5});
+var acidVictim=acidVitals.Car(2).Step(1,3);
+Check(acidVitals.AddEnemy(acidVictim,EnemyKind.Cracheur) && acidVitals.Fire(2,acidVictim,BallistaSkill.Flaque) &&
+    acidVitals.EnemyHealth(acidVictim)==5 && acidVitals.Acid.ContainsKey(acidVictim),
+    "corrosive pool applies the initial hit without killing a survivor");
+acidVitals.Resolve().ToList();
+Check(!acidVitals.Enemies.Contains(acidVictim) && acidVitals.Corpses.ContainsKey(acidVictim) && acidVitals.Biomass==1,
+    "corrosive pool applies damage and rewards only on death");
+
+// Exercise the same replay method used by the game, with the Unity file API shimmed.
+var recorded=new RunData {rules=new Rules {variableEnemyHealth=true,seed=42,initial=12,wave=0}};
+var originalRun=new Battle(recorded.rules);
+for (int shot=0;shot<2;shot++)
+{
+    var options=originalRun.Enemies.Where(h=>originalRun.CanTarget(1,h,BallistaSkill.Trait)).ToArray();
+    Check(options.Length>0,"replay scenario has a target");
+    var target=options[0];
+    Check(originalRun.Fire(1,target),"recorded shot succeeds");
+    recorded.commands.Add(new RunCommand {action="fire",car=1,q=target.Q,r=target.R,value=(int)BallistaSkill.Trait});
+}
+var replayed=RunStore.Replay(recorded);
+Check(originalRun.LastShotDamage==replayed.LastShotDamage && originalRun.Biomass==replayed.Biomass &&
+    originalRun.Experience==replayed.Experience && originalRun.Enemies.SequenceEqual(replayed.Enemies) &&
+    originalRun.Enemies.All(h=>originalRun.KindAt(h)==replayed.KindAt(h) && originalRun.EnemyHealth(h)==replayed.EnemyHealth(h)),
+    "run replay restores seeded damage and enemy health");
+var waveLegacy=new Battle(new Rules {seed=53,initial=0,wave=4,variedEnemies=true});
+var waveExperimental=new Battle(new Rules {seed=53,initial=0,wave=4,variedEnemies=true,variableEnemyHealth=true});
+Check(waveLegacy.Fire(1,waveLegacy.Car(1).Step(1,3)) && waveExperimental.Fire(1,waveExperimental.Car(1).Step(1,3)),
+    "wave reproducibility scenario fires a shot");
+CompleteTurn(waveLegacy); CompleteTurn(waveExperimental);
+CompleteTurn(waveLegacy); CompleteTurn(waveExperimental);
+Check(waveLegacy.Enemies.SequenceEqual(waveExperimental.Enemies) &&
+    waveLegacy.Enemies.All(h=>waveLegacy.KindAt(h)==waveExperimental.KindAt(h)),
+    "damage rolls do not change seeded wave generation");
+Check(originalRun.PendingRewards==0 && originalRun.State==Planification,"replay scenario can advance");
+originalRun.Resolve().ToList();
+recorded.commands.Add(new RunCommand {action="turn"});
+var nextTargetOptions=originalRun.Enemies.Where(h=>originalRun.CanTarget(1,h,BallistaSkill.Trait)).ToArray();
+var nextTarget=nextTargetOptions.Length>0 ? nextTargetOptions[0] : originalRun.Car(1).Step(1,2);
+Check(originalRun.Fire(1,nextTarget),"recorded post-move shot succeeds");
+recorded.commands.Add(new RunCommand {action="fire",car=1,q=nextTarget.Q,r=nextTarget.R,value=(int)BallistaSkill.Trait});
+var replayedAfterTurn=RunStore.Replay(recorded);
+Check(originalRun.Head==replayedAfterTurn.Head && originalRun.Turn==replayedAfterTurn.Turn &&
+    originalRun.LastShotDamage==replayedAfterTurn.LastShotDamage && originalRun.Enemies.SequenceEqual(replayedAfterTurn.Enemies) &&
+    originalRun.Enemies.All(h=>originalRun.EnemyHealth(h)==replayedAfterTurn.EnemyHealth(h)),
+    "run replay restores moving enemies and the next random shot");

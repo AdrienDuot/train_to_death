@@ -51,3 +51,9 @@ Ces règles décrivent la conception cible. Dans la version Unity actuelle, les 
 [07 — Cartes, exploration et biomes](07-Cartes-et-biomes.md)
 
 [08 — Économie et progression permanente](08-Economie.md)
+
+## Essai d’équilibrage du prototype
+
+Les nouvelles parties testent des PV ennemis et une puissance de tir variable : grouillant 5 PV, coureur 8 PV, cracheur 10 PV et explosif 12 PV. Chaque utilisation d’une compétence de wagon tire une puissance commune de 5 à 15 pour les ennemis touchés ; une flaque corrosive inflige ensuite 5 dégâts à chaque résolution de tour. Les obstacles et les nids gardent leurs règles actuelles. Les PV d’un ennemi visible apparaissent au survol et la dernière puissance de tir est affichée dans le HUD. L’XP, la biomasse et la dépouille ne sont attribuées qu’à la mort.
+
+Ces valeurs sont des hypothèses à tester. Les anciennes sauvegardes gardent le fonctionnement précédent à un PV ; les nouveaux jets utilisent une séquence déterministe pour permettre la reprise. Les vitesses évoquées dans `idea.md` restent à définir séparément.

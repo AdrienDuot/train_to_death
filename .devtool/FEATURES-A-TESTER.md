@@ -149,3 +149,9 @@
 - [ ] Tirer le trait osseux, le triple tir, le trait explosif, le crachat et la flaque : vérifier les projectiles et leur impact.
 - [ ] Ouvrir la pause pendant un déplacement ou un tir, puis reprendre ; vérifier aussi les récompenses et la sauvegarde après un tir.
 - [ ] Vérifier les roues des wagons dans les virages, et que la tourelle vise sans déplacer le wagon.
+
+- [ ] Démarrer une nouvelle partie et survoler chaque type d’ennemi visible pour lire ses PV actuels et maximum.
+- [ ] Blesser un ennemi sans le tuer, vérifier qu’il conserve ses PV après déplacement et qu’aucune récompense n’est donnée avant sa mort.
+- [ ] Vérifier la puissance aléatoire de 5 à 15 sur les tirs et les dégâts des flaques corrosives au tour suivant.
+- [ ] Sauver et reprendre après un tir non létal ; vérifier les PV ennemis et les résultats des tirs suivants.
+- [ ] Reprendre une sauvegarde antérieure et vérifier que ses ennemis restent éliminés en un coup.

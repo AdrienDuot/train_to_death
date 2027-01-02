@@ -31,6 +31,9 @@ namespace Tactical
         public bool allSkillsForTesting;
         public bool gastricEnabled = true;
         public bool variedEnemies;
+        // Off for older saved runs; enabled explicitly for newly started campaigns.
+        public bool variableEnemyHealth;
+        public int minimumShotDamage = 5, maximumShotDamage = 15;
         public bool enableSwitch;
         public bool enableFog;
         public int visionRange = 6;
@@ -70,6 +73,7 @@ namespace Tactical
         readonly Rules rules;
         readonly Random random;
         readonly Random rewardRandom;
+        readonly Random damageRandom;
         public readonly List<Hex> Track = new List<Hex>();
         public bool HasSwitch => rules.enableSwitch;
         public int SwitchIndex => DepartureIndex+1;
@@ -89,12 +93,28 @@ namespace Tactical
         // Each value is the turn at the end of which one corpse expires.
         public readonly Dictionary<Hex,List<int>> Corpses = new Dictionary<Hex,List<int>>();
         readonly Dictionary<Hex,EnemyKind> enemyKinds = new Dictionary<Hex,EnemyKind>();
+        readonly Dictionary<Hex,int> enemyHealth = new Dictionary<Hex,int>();
+        public int LastShotDamage { get; private set; }
+        public int EnemyMaxHealth(Hex cell)
+        {
+            if (!rules.variableEnemyHealth) return 1;
+            switch (KindAt(cell))
+            {
+                case EnemyKind.Coureur: return 8;
+                case EnemyKind.Cracheur: return 10;
+                case EnemyKind.Explosif: return 12;
+                default: return 5;
+            }
+        }
+        public int EnemyHealth(Hex cell) => !Enemies.Contains(cell) ? 0 :
+            enemyHealth.TryGetValue(cell,out int health) ? health : EnemyMaxHealth(cell);
         public EnemyKind KindAt(Hex cell) => enemyKinds.TryGetValue(cell,out var kind) ? kind : EnemyKind.Grouillant;
         public bool AddEnemy(Hex cell, EnemyKind kind)
         {
             if (!Enum.IsDefined(typeof(EnemyKind),kind) || !Inside(cell) || At(cell)>=0 || Nests.ContainsKey(cell) || Obstacles.ContainsKey(cell) || Enemies.Contains(cell)) return false;
             Enemies.Add(cell);
             if (kind!=EnemyKind.Grouillant) enemyKinds[cell]=kind;
+            enemyHealth[cell]=EnemyMaxHealth(cell);
             return true;
         }
         void LeaveCorpse(Hex cell)
@@ -111,9 +131,22 @@ namespace Tactical
             foreach (var cell in defeated)
             {
                 enemyKinds.Remove(cell);
+                enemyHealth.Remove(cell);
                 if (leaveCorpse) LeaveCorpse(cell);
             }
             return Enemies.RemoveAll(predicate);
+        }
+
+        int DamageEnemies(Predicate<Hex> affected, int damage)
+        {
+            var defeated=new HashSet<Hex>();
+            foreach (var cell in Enemies.Where(h=>affected(h)))
+            {
+                int remaining=Math.Max(0,EnemyHealth(cell)-damage);
+                if (remaining==0) defeated.Add(cell);
+                else enemyHealth[cell]=remaining;
+            }
+            return RemoveEnemies(h=>defeated.Contains(h));
         }
 
         void ConsumeCorpse(Hex cell)
@@ -210,6 +243,8 @@ namespace Tactical
                 throw new ArgumentOutOfRangeException(nameof(settings), "La carte doit faire au moins 9 × 21 cases.");
             random = new Random(rules.seed);
             rewardRandom = new Random(unchecked(rules.seed ^ 0x39A74C1));
+            // Separate stream keeps wave generation stable and makes replays deterministic.
+            damageRandom = new Random(unchecked(rules.seed ^ 0x2B63F197));
             CarCount = 1 + Math.Max(0, Math.Min(MaxWagons, rules.startingWagons));
             DepartureIndex = Math.Max(StartIndex, 2*CarCount-1);
             Head = DepartureIndex;
@@ -381,7 +416,10 @@ namespace Tactical
             if (skill==BallistaSkill.Explosif)
                 foreach (var remains in Corpses.Keys.Where(h=>Shot.Contains(h)).ToArray())
                     ConsumeCorpse(remains);
-            int defeated=RemoveEnemies(h=>Shot.Contains(h));
+            int minimum=Math.Max(1,Math.Min(rules.minimumShotDamage,1000));
+            int maximum=Math.Max(minimum,Math.Min(rules.maximumShotDamage,1000));
+            LastShotDamage=rules.variableEnemyHealth ? damageRandom.Next(minimum,maximum+1) : 1;
+            int defeated=DamageEnemies(h=>Shot.Contains(h),LastShotDamage);
             foreach (var obstacle in Obstacles.Keys.Where(h=>Shot.Contains(h)).ToArray())
             {
                 Obstacles[obstacle]--;
@@ -639,6 +677,7 @@ namespace Tactical
                     if (kind==EnemyKind.Explosif)
                     {
                         enemyKinds.Remove(cell);
+                        enemyHealth.Remove(cell);
                         Enemies.RemoveAt(i--);
                         LeaveCorpse(cell);
                     }
@@ -651,6 +690,11 @@ namespace Tactical
                     var next=Approach(cell,target);
                     if (next.Equals(cell)) break;
                     enemyKinds.Remove(cell);
+                    if (enemyHealth.TryGetValue(cell,out int health))
+                    {
+                        enemyHealth.Remove(cell);
+                        enemyHealth[next]=health;
+                    }
                     Enemies[i]=next;
                     path.Add(next);
                     if (kind!=EnemyKind.Grouillant) enemyKinds[next]=kind;
@@ -681,7 +725,7 @@ namespace Tactical
                 ConsumeCorpse(Car(0));
                 Reveal();
                 yield return State = Phase.Convoi;
-                GainExperience(RemoveEnemies(h=>Acid.ContainsKey(h)));
+                GainExperience(DamageEnemies(h=>Acid.ContainsKey(h),rules.variableEnemyHealth ? 5 : 1));
                 foreach (var cell in Acid.Keys.ToArray())
                 {
                     Acid[cell]--;

@@ -1,6 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
  <ui:VisualElement name="hud-root" class="root">
-  <ui:VisualElement name="top" class="hud-top"><ui:Label text="TRAIN TO DEATH" class="hud-heading"/><ui:Label name="status" class="status"/><ui:ScrollView name="units" mode="Vertical" /></ui:VisualElement>
+  <ui:VisualElement name="top" class="hud-top"><ui:Label text="TRAIN TO DEATH" class="hud-heading"/><ui:Label name="status" class="status"/><ui:Label name="enemy-info" class="status"/><ui:ScrollView name="units" mode="Vertical" /></ui:VisualElement>
   <ui:VisualElement class="tools"><ui:Button name="map" text="Carte · M" class="button"/><ui:Button name="recenter" text="Recentrer · C" class="button"/><ui:Button name="quit" text="Sauver et quitter" class="button"/></ui:VisualElement>
   <ui:VisualElement class="hud-bottom"><ui:VisualElement name="skills-panel" class="skills-panel"><ui:Label name="skill-heading" text="COMPÉTENCES"/><ui:VisualElement name="skills" class="skills"/><ui:Button name="level" class="button"/></ui:VisualElement><ui:Button name="end-turn" text="FIN DU TOUR  »" class="button turn"/></ui:VisualElement>
   <ui:Label name="result" class="message"/>
