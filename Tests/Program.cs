@@ -376,3 +376,42 @@ Check(training.Fire(1,nest) && !training.Nests.ContainsKey(nest) && training.Bio
 CompleteTurn(training);
 CompleteTurn(training);
 Check(training.Enemies.Count==0,"destroyed nest stops spawning");
+
+for (int wagons=0; wagons<=5; wagons++)
+for (int width=9; width<=16; width++)
+{
+    var routeSwitch=new Battle(new Rules {startingWagons=wagons,width=width,height=30,
+        initial=0,wave=0,enableSwitch=true});
+    var original=routeSwitch.DefaultBranch;
+    var alternative=routeSwitch.AlternateBranch;
+    Check(original.Distance(routeSwitch.BranchStart)==1 && alternative.Distance(routeSwitch.BranchStart)==1 &&
+        original.Distance(routeSwitch.BranchEnd)==1 && alternative.Distance(routeSwitch.BranchEnd)==1,
+        "switch branch adjacency");
+    if (wagons>0)
+    {
+        Check(routeSwitch.CanTarget(1,routeSwitch.Lever,BallistaSkill.Trait) &&
+            routeSwitch.Fire(1,routeSwitch.Lever) && routeSwitch.AlternateSelected &&
+            routeSwitch.Track[routeSwitch.SwitchIndex+1].Equals(alternative), "lever switches branch");
+    }
+    while (routeSwitch.State==Planification)
+    {
+        var occupied=Enumerable.Range(0,routeSwitch.CarCount)
+            .SelectMany(i=>new[]{routeSwitch.Car(i),routeSwitch.Rear(i)}).ToArray();
+        if (occupied.Distinct().Count()!=2*routeSwitch.CarCount || occupied.Any(h=>!routeSwitch.Inside(h)))
+            throw new Exception("switch occupancy");
+        for (int i=1;i<occupied.Length;i++)
+            if (occupied[i-1].Distance(occupied[i])!=1) throw new Exception("switch continuity");
+        CompleteTurn(routeSwitch);
+    }
+    Check(routeSwitch.State==Victoire && routeSwitch.SwitchLocked,"switch locked and finish");
+}
+var protectedRails=new Battle(new Rules {enableSwitch=true,nestCount=8,initial=0,wave=0,seed=31});
+Check(!protectedRails.Nests.ContainsKey(protectedRails.AlternateBranch) &&
+    !protectedRails.Nests.ContainsKey(protectedRails.DefaultBranch) &&
+    !protectedRails.Nests.ContainsKey(protectedRails.Lever), "switch cells protected from nests");
+var switchTest=new Battle(new Rules {enableSwitch=true,initial=0,wave=0});
+Check(switchTest.Fire(1,switchTest.Lever) && switchTest.AlternateSelected,"switch first activation");
+Check(switchTest.Fire(1,switchTest.Lever) && !switchTest.AlternateSelected,"switch second activation");
+CompleteTurn(switchTest);
+Check(switchTest.SwitchLocked,"switch locks before crossing");
+Check(switchTest.Fire(1,switchTest.Lever) && !switchTest.AlternateSelected,"switch cannot change after lock");

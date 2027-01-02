@@ -16,6 +16,7 @@ namespace Tactical
         readonly Transform[] cars = new Transform[Battle.MaxWagons+1], guns = new Transform[Battle.MaxWagons+1];
         readonly Dictionary<Hex,Renderer> tiles = new Dictionary<Hex,Renderer>();
         readonly Dictionary<string,Material> paints = new Dictionary<string,Material>();
+        Renderer leverRenderer;
         readonly List<Transform> creatures = new List<Transform>();
         readonly Dictionary<Hex,GameObject> nestModels = new Dictionary<Hex,GameObject>();
         Mesh prism;
@@ -139,15 +140,24 @@ namespace Tactical
                 tile.GetComponent<MeshFilter>().sharedMesh = prism;
                 tiles[h] = tile.GetComponent<Renderer>();
             }
-            for (int i=1; i<game.Track.Count; i++)
+            void DrawRail(Hex from, Hex to)
             {
-                var a = World(game.Track[i-1]);
-                var b = World(game.Track[i]);
-                var rot = Face(b-a);
-                var mid = (a+b)/2;
+                var a=World(from);
+                var b=World(to);
+                var rot=Face(b-a);
+                var mid=(a+b)/2;
                 Block(mid+Vector3.up*.03f,rot,new Vector3(1,.06f,.22f),"Dark");
                 foreach (int side in new[]{-1,1})
                     Block(mid+rot*new Vector3(side*.32f,.08f,0),rot,new Vector3(.10f,.1f,2.12f),"Steel");
+            }
+            for (int i=1; i<game.Track.Count; i++) DrawRail(game.Track[i-1],game.Track[i]);
+            if (game.HasSwitch)
+            {
+                DrawRail(game.BranchStart,game.AlternateBranch);
+                DrawRail(game.AlternateBranch,game.BranchEnd);
+                var lever=Block(World(game.Lever)+Vector3.up*.5f,Quaternion.identity,
+                    new Vector3(.3f,1f,.3f),"Orange");
+                leverRenderer=lever.GetComponent<Renderer>();
             }
             for (int i=0; i<game.CarCount; i++)
             {
@@ -239,7 +249,8 @@ namespace Tactical
             foreach (var pair in tiles)
             {
                 var h = pair.Key;
-                string color = game.Track.Contains(h) ? "Path" : "Ground";
+                string color = game.IsRail(h) ? "Path" : "Ground";
+                if (game.HasSwitch && h.Equals(game.Track[game.SwitchIndex+1])) color="Focus";
                 if (game.Track.Last().Distance(h)==0) color="Goal";
                 if (game.Nests.ContainsKey(h)) color="Purple";
 
@@ -248,6 +259,8 @@ namespace Tactical
                 if (game.Acid.ContainsKey(h)) color="Acid";
                 pair.Value.sharedMaterial = paints[color];
             }
+            if (game.HasSwitch && leverRenderer)
+                leverRenderer.sharedMaterial=paints[game.SwitchLocked ? "Dark" : game.AlternateSelected ? "Focus" : "Orange"];
             var lit = new HashSet<Hex>();
             void Mark(int i,Hex target,string color)
             {
@@ -412,6 +425,9 @@ namespace Tactical
             GUILayout.Space(6);
             GUILayout.Label($"Locomotive     {game.Hp[0]} PV");
             GUILayout.Label($"Nids : {game.Nests.Count}");
+            if (game.HasSwitch)
+                GUILayout.Label(game.SwitchLocked ? "Aiguillage verrouillé" :
+                    game.AlternateSelected ? "Aiguillage : voie alternative" : "Aiguillage : voie initiale");
             if (hover.HasValue && game.Nests.TryGetValue(hover.Value,out int nestHealth))
                 GUILayout.Label($"Nid survolé : {nestHealth} PV");
             GUILayout.Label($"Niveau {game.Level}   XP {game.Experience}/{game.Level*5}");

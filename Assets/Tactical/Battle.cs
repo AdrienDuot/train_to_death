@@ -30,6 +30,7 @@ namespace Tactical
     {
         public bool allSkillsForTesting;
         public bool variedEnemies;
+        public bool enableSwitch;
         public int nestCount;
         public int nestInterval = 2;
         public int startingWagons = 2;
@@ -52,6 +53,17 @@ namespace Tactical
         readonly Random random;
         readonly Random rewardRandom;
         public readonly List<Hex> Track = new List<Hex>();
+        public bool HasSwitch => rules.enableSwitch;
+        public int SwitchIndex => DepartureIndex+1;
+        public Hex BranchStart => Track[SwitchIndex];
+        public Hex DefaultBranch { get; private set; }
+        public Hex AlternateBranch { get; private set; }
+        public Hex BranchEnd => Track[SwitchIndex+2];
+        public Hex Lever { get; private set; }
+        public bool AlternateSelected { get; private set; }
+        public bool SwitchLocked => Head>=SwitchIndex;
+        public bool IsRail(Hex h) => Track.Contains(h) ||
+            HasSwitch && (h.Equals(DefaultBranch) || h.Equals(AlternateBranch));
         public readonly List<Hex> Enemies = new List<Hex>();
         public readonly Dictionary<Hex,int> Nests = new Dictionary<Hex,int>();
         readonly Dictionary<Hex,EnemyKind> enemyKinds = new Dictionary<Hex,EnemyKind>();
@@ -158,6 +170,14 @@ namespace Tactical
             Run(0,3);
             Run(1,2);
             Run(0,rules.height-2-p.Row);
+            if (HasSwitch)
+            {
+                DefaultBranch=Track[SwitchIndex+1];
+                AlternateBranch=BranchStart.Step(1);
+                Lever=BranchStart.Step(4);
+                if (!Inside(AlternateBranch) || !Inside(Lever) || Track.Contains(AlternateBranch) || Track.Contains(Lever))
+                    throw new InvalidOperationException("Emplacement d’aiguillage invalide.");
+            }
             CreateNests();
             Spawn(rules.initial);
         }
@@ -259,9 +279,16 @@ namespace Tactical
         {
             if (State!=Phase.Planification || PendingRewards>0 || !CanTarget(car,target,skill) ||
                 Hp[car]<=0 || ActionPoints[car]<Cost(skill)) return false;
+            bool activatesSwitch=HasSwitch && target.Equals(Lever) && !SwitchLocked &&
+                skill==BallistaSkill.Trait;
             Shooter=car;
             Shot=Affected(car,target,skill).ToArray();
             ActionPoints[car]-=Cost(skill);
+            if (activatesSwitch)
+            {
+                AlternateSelected=!AlternateSelected;
+                Track[SwitchIndex+1]=AlternateSelected ? AlternateBranch : DefaultBranch;
+            }
             int defeated=RemoveEnemies(h=>Shot.Contains(h));
             foreach (var nest in Nests.Keys.Where(h=>Shot.Contains(h)).ToArray())
             {
@@ -381,7 +408,7 @@ namespace Tactical
             for (int x=0;x<rules.width;x++)
             {
                 var h=Hex.Cell(x,y);
-                if (!Track.Contains(h) && Enumerable.Range(0,CarCount).Min(i=>Gap(i,h))>=5)
+                if (!IsRail(h) && (!HasSwitch || !h.Equals(Lever)) && Enumerable.Range(0,CarCount).Min(i=>Gap(i,h))>=5)
                     candidates.Add(h);
             }
             for (int i=0;i<Math.Max(0,rules.nestCount) && candidates.Count>0;i++)
@@ -416,9 +443,9 @@ namespace Tactical
                     for (int x=0; x<rules.width; x++)
                     {
                         var h = Hex.Cell(x,y);
-                        bool onRail = Track.Contains(h);
+                        bool onRail = IsRail(h);
                         if (i==0 ? !onRail : onRail || (x-rail)*(i%2==0 ? -1 : 1)<=0) continue;
-                        if (Enemies.Contains(h) || Nests.ContainsKey(h)) continue;
+                        if (Enemies.Contains(h) || Nests.ContainsKey(h) || HasSwitch && h.Equals(Lever)) continue;
                         int distance = Enumerable.Range(0,CarCount).Min(j=>Gap(j,h));
                         if (distance>=Math.Max(1,rules.clearance) && distance<=Math.Max(6,rules.clearance))
                             options.Add(h);

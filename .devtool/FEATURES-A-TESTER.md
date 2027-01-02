@@ -1,9 +1,9 @@
 # Fonctionnalités à tester dans Unity
 
 - [X] Ouvrir Prototype_01 et démarrer avec deux wagons.
-- [X] Régler Starting Wagons à cinq et vérifier les virages.
+- [ ] Régler Starting Wagons à cinq et vérifier les virages.
 - [ ] Détruire un wagon et vérifier le détachement de ceux derrière.
-- [X] Continuer la carte avec la locomotive seule.
+- [ ] Continuer la carte avec la locomotive seule.
 - [ ] Sélectionner une baliste et prévisualiser le trait osseux.
 - [ ] Vérifier le tir perforant et les ennemis touchés.
 - [ ] Utiliser les deux PA et observer la fin automatique du tour.
@@ -44,3 +44,9 @@
 - [ ] Vérifier qu’un nid détruit rapporte trois points de biomasse.
 - [ ] Vérifier qu’un trait explosif percute un nid et affiche la bonne zone.
 - [ ] Vérifier que les monstres contournent les nids et ne partagent pas leurs cases.
+- [ ] Repérer l’aiguillage et son levier orange après le départ.
+- [ ] Tirer un trait osseux directement sur le levier et observer le changement de voie.
+- [ ] Tirer une seconde fois avant l’aiguillage pour revenir à la voie initiale.
+- [ ] Vérifier que le levier devient sombre après le passage de la locomotive.
+- [ ] Vérifier que les cinq wagons suivent la voie choisie sans chevauchement.
+- [ ] Vérifier que les nids n’apparaissent ni sur les deux voies ni sur le levier.

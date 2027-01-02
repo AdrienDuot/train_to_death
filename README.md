@@ -31,6 +31,10 @@ Attendre la restauration des paquets URP et Input System. Ouvrir
 dans la vue Game. Le plateau est construit au lancement. La scène de démarrage
 SampleScene et la liste des scènes du build restent inchangées.
 
+## Aiguillage du prototype hexagonal
+
+Tirer un trait osseux directement sur le levier orange pour changer la voie de la prochaine bifurcation. Le levier se verrouille au passage de la locomotive et s’assombrit. Un second tir avant le passage permet de revenir à la voie initiale. Les voies se rejoignent rapidement pour cet essai.
+
 ## Commandes du prototype hexagonal
 
 Deux nids apparaissent hors des rails. Chacun crée un monstre tous les deux tours et peut être détruit en deux tirs pour obtenir trois biomasses. Les ennemis violets avancent normalement, les jaunes avancent jusqu’à deux cases, les cyan attaquent à trois cases et les rouges disparaissent après leur attaque au contact. Chaque wagon dispose de 2 PA. Pour cet essai, les wagons alternent baliste et chambre gastrique. La flaque corrosive persiste deux phases ennemies. Maintenir Maj affiche les cases adjacentes aux monstres. La locomotive charge une onde de choc après 5 dégâts subis. Le trait coûte 1 PA, le triple tir et le trait explosif coûtent 2 PA. Le triple tir, le trait explosif et la flaque corrosive se débloquent par les récompenses de niveau. À chaque niveau, choisissez une des trois améliorations proposées. Sélectionnez d’abord un wagon pour lui attribuer un bonus individuel. Le triple tir porte à 4 cases et le trait explosif touche la cible et ses six voisins. Cliquez sur un wagon puis sur une case à portée pour tirer immédiatement. Le tour se termine automatiquement quand tous les wagons encore attachés ont épuisé leurs PA. Le bouton ou Espace permet de terminer plus tôt. Avec la locomotive seule, utilisez le bouton ou Espace.
