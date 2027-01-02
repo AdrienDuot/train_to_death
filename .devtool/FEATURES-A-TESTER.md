@@ -141,3 +141,11 @@
 - [ ] Vérifier les fonds des panneaux, des boutons et des cartes de récompense et l’absence de messages « Image not found » dans la console Unity.
 
 - [ ] Vérifier dans Unity les panneaux, les boutons au survol, les icônes et les cartes de récompense, sans messages « Invalid image specified ».
+
+- [ ] Vérifier l’import des modèles de baliste et de chambre gastrique et leur orientation sur les rails.
+- [ ] Vérifier les modèles des rampants, traqueurs, cracheurs et cuirassés, leurs couleurs et leur animation pendant le déplacement.
+- [ ] Vérifier que les monstres suivent les cases successives sans téléportation, y compris le coureur sur deux cases.
+- [ ] Vérifier les mouvements d’attaque et le projectile du cracheur, puis la disparition des monstres tués ou écrasés.
+- [ ] Tirer le trait osseux, le triple tir, le trait explosif, le crachat et la flaque : vérifier les projectiles et leur impact.
+- [ ] Ouvrir la pause pendant un déplacement ou un tir, puis reprendre ; vérifier aussi les récompenses et la sauvegarde après un tir.
+- [ ] Vérifier les roues des wagons dans les virages, et que la tourelle vise sans déplacer le wagon.

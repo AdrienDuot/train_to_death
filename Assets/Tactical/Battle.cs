@@ -53,6 +53,18 @@ namespace Tactical
 
     public enum Phase { Planification, Validation, Tir, Convoi, Monstres, Renforts, Bilan, Victoire, Défaite }
 
+    // Presentation data for a resolved enemy action; it does not change the combat rules.
+    public sealed class EnemyAction
+    {
+        public EnemyKind Kind { get; }
+        public Hex[] Path { get; }
+        public int Target { get; }
+        public bool Attacked => Target>=0;
+        public bool Removed { get; }
+        public EnemyAction(EnemyKind kind, Hex[] path, int target, bool removed)
+        { Kind=kind; Path=path; Target=target; Removed=removed; }
+    }
+
     public class Battle
     {
         readonly Rules rules;
@@ -71,6 +83,7 @@ namespace Tactical
         public bool IsRail(Hex h) => Track.Contains(h) ||
             HasSwitch && (h.Equals(DefaultBranch) || h.Equals(AlternateBranch));
         public readonly List<Hex> Enemies = new List<Hex>();
+        public readonly List<EnemyAction> LastEnemyActions = new List<EnemyAction>();
         public readonly Dictionary<Hex,int> Nests = new Dictionary<Hex,int>();
         public readonly Dictionary<Hex,int> Obstacles = new Dictionary<Hex,int>();
         // Each value is the turn at the end of which one corpse expires.
@@ -319,15 +332,12 @@ namespace Tactical
             return target;
         }
 
-        public IEnumerable<Hex> Affected(int car, Hex target, BallistaSkill skill)
+        // The visible projectiles use the same targets as the damage calculation.
+        public Hex[] ProjectileTargets(int car, Hex target, BallistaSkill skill)
         {
-            if (!CanTarget(car,target,skill)) return Enumerable.Empty<Hex>();
-            if (skill==BallistaSkill.Explosif || skill==BallistaSkill.Crachat || skill==BallistaSkill.Flaque)
-            {
-                Hex impact=skill==BallistaSkill.Explosif ? ExplosiveImpact(car,target) : target;
-                return Enumerable.Range(0,6).Select(d=>impact.Step(d)).Append(impact).Where(Inside).Distinct();
-            }
-            if (skill==BallistaSkill.Trait) return Ray(car,target);
+            if (!CanTarget(car,target,skill)) return Array.Empty<Hex>();
+            if (skill==BallistaSkill.Explosif) return new[]{ExplosiveImpact(car,target)};
+            if (skill!=BallistaSkill.Triple) return new[]{target};
             var centre=Midpoint2(car);
             int dq=2*target.Q-centre.Q, dr=2*target.R-centre.R;
             var candidates=Enumerable.Range(0,6).Select(d=>target.Step(d))
@@ -338,7 +348,19 @@ namespace Tactical
             var right=candidates.Where(h=>Cross(h)<0).OrderBy(h=>-Cross(h)).ToArray();
             if (left.Length>0) neighbours.Add(left[0]);
             if (right.Length>0) neighbours.Add(right[0]);
-            return new[]{target}.Concat(neighbours).SelectMany(h=>Ray(car,h)).Distinct();
+            return new[]{target}.Concat(neighbours).ToArray();
+        }
+
+        public IEnumerable<Hex> Affected(int car, Hex target, BallistaSkill skill)
+        {
+            var targets=ProjectileTargets(car,target,skill);
+            if (targets.Length==0) return Enumerable.Empty<Hex>();
+            if (skill==BallistaSkill.Explosif || skill==BallistaSkill.Crachat || skill==BallistaSkill.Flaque)
+            {
+                Hex impact=targets[0];
+                return Enumerable.Range(0,6).Select(d=>impact.Step(d)).Append(impact).Where(Inside).Distinct();
+            }
+            return targets.SelectMany(h=>Ray(car,h)).Distinct();
         }
 
         public bool Fire(int car, Hex target, BallistaSkill skill = BallistaSkill.Trait)
@@ -601,9 +623,11 @@ namespace Tactical
 
         void Act()
         {
+            LastEnemyActions.Clear();
             for (int i=0; i<Enemies.Count && Hp[0]>0; i++)
             {
                 var cell=Enemies[i];
+                var path=new List<Hex> {cell};
                 var kind=KindAt(cell);
                 int target=Enumerable.Range(0,CarCount).Where(j=>Hp[j]>0)
                     .OrderBy(j=>Gap(j,cell)).First();
@@ -611,6 +635,7 @@ namespace Tactical
                 if (distance==1 || kind==EnemyKind.Cracheur && distance<=3)
                 {
                     DamageTrain(target,rules.attack);
+                    LastEnemyActions.Add(new EnemyAction(kind,path.ToArray(),target,kind==EnemyKind.Explosif));
                     if (kind==EnemyKind.Explosif)
                     {
                         enemyKinds.Remove(cell);
@@ -627,10 +652,12 @@ namespace Tactical
                     if (next.Equals(cell)) break;
                     enemyKinds.Remove(cell);
                     Enemies[i]=next;
+                    path.Add(next);
                     if (kind!=EnemyKind.Grouillant) enemyKinds[next]=kind;
                     cell=next;
                     if (Gap(target,cell)==1) break;
                 }
+                LastEnemyActions.Add(new EnemyAction(kind,path.ToArray(),-1,false));
             }
         }
 

@@ -34,7 +34,7 @@ namespace Tactical
 
         void RefreshHud()
         {
-            if (hudRoot==null) return;
+            if (hudRoot==null || presentingShot) return;
             var sig=new StringBuilder();
             sig.Append(saveFailed).Append('|').Append(showMap).Append('|').Append(selected).Append('|')
                 .Append(locomotiveSelected).Append('|').Append(skill).Append('|').Append(rewardChoice).Append('|').Append(rewardCar);

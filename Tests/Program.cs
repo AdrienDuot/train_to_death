@@ -283,6 +283,9 @@ var first=line[1];
 var second=line.Last();
 intercept.Enemies.Add(first);
 intercept.Enemies.Add(second);
+var projectileImpact=intercept.ProjectileTargets(1,destination,BallistaSkill.Explosif);
+Check(projectileImpact.Length==1 && projectileImpact[0].Equals(intercept.ExplosiveImpact(1,destination)),
+    "explosive projectile ends at intercepted impact");
 var preview=intercept.Affected(1,destination,BallistaSkill.Explosif).ToArray();
 Check(intercept.ExplosiveImpact(1,destination).Equals(first) &&
     preview.Contains(first) && !preview.Contains(second),"explosive intercept preview");
@@ -324,11 +327,16 @@ Check(variants.AddEnemy(spitter,EnemyKind.Cracheur) && variants.KindAt(spitter)=
     variants.Danger().Contains(variants.Track[variants.Head+1]),"spitter danger range");
 variants.Resolve().ToList();
 Check(variants.Hp[0]==23 && variants.Enemies.Contains(spitter),"spitter attacks at range");
+Check(variants.LastEnemyActions.Count==1 && variants.LastEnemyActions[0].Attacked &&
+    variants.LastEnemyActions[0].Kind==EnemyKind.Cracheur && variants.LastEnemyActions[0].Path.SequenceEqual(new[]{spitter}) &&
+    variants.LastEnemyActions[0].Target==0,"spitter animation event matches attack");
 var bomber = new Battle(new Rules { initial=0, wave=0 });
 var bomberCell = bomber.Track[bomber.Head+1].Step(2);
 Check(bomber.AddEnemy(bomberCell,EnemyKind.Explosif),"spawn explosive");
 bomber.Resolve().ToList();
 Check(bomber.Hp[0]==23 && !bomber.Enemies.Contains(bomberCell),"explosive self destructs");
+Check(bomber.LastEnemyActions.Single().Removed && bomber.LastEnemyActions.Single().Path.Single().Equals(bomberCell),
+    "explosive animation event marks removal");
 var runner = new Battle(new Rules {initial=0,wave=0});
 var runnerCell=runner.Track[runner.Head+1].Step(1,4);
 Check(runner.AddEnemy(runnerCell,EnemyKind.Coureur),"spawn runner");
@@ -336,6 +344,16 @@ runner.Resolve().ToList();
 Check(runner.Enemies.Count==1 && runner.Enemies[0].Distance(runnerCell)==2 &&
     runner.KindAt(runner.Enemies[0])==EnemyKind.Coureur && runner.Hp[0]==24,
     "runner moves twice without attacking");
+var runnerAction=runner.LastEnemyActions.Single();
+Check(runnerAction.Path.Length==3 && runnerAction.Path[0].Equals(runnerCell) &&
+    runnerAction.Path[^1].Equals(runner.Enemies[0]) && runnerAction.Path.Zip(runnerAction.Path.Skip(1),
+    (a,b)=>a.Distance(b)==1).All(x=>x),"runner animation follows both actual steps");
+var shotVisual=Empty();
+var shotTarget=shotVisual.Car(1).Step(1,3);
+var shotEnds=shotVisual.ProjectileTargets(1,shotTarget,BallistaSkill.Triple);
+Check(shotEnds.Length==3 && shotEnds[0].Equals(shotTarget) &&
+    shotEnds.SelectMany(h=>shotVisual.Ray(1,h)).ToHashSet().SetEquals(shotVisual.Affected(1,shotTarget,BallistaSkill.Triple)),
+    "triple projectile targets match damage rays");
 for (int seed=0;seed<20;seed++)
 {
     var encounter = new Battle(new Rules {variedEnemies=true, seed=seed});
@@ -351,9 +369,15 @@ for (int seed=0;seed<20;seed++)
         }
         ResolveRewards(encounter);
         foreach (var phase in encounter.Resolve())
+        {
             Check(encounter.Enemies.Distinct().Count()==encounter.Enemies.Count &&
                 encounter.Enemies.All(h=>encounter.Inside(h) && encounter.At(h)<0),
                 "varied wave occupancy");
+            if (phase==Monstres)
+                Check(encounter.LastEnemyActions.All(a=>a.Path.Length>0 &&
+                    a.Path.Zip(a.Path.Skip(1),(from,to)=>from.Distance(to)==1).All(step=>step) &&
+                    (a.Removed || encounter.Enemies.Contains(a.Path[^1]))), "enemy movement events match resolved positions");
+        }
         ResolveRewards(encounter);
     }
     if (turns>40) throw new Exception("varied encounter did not finish");

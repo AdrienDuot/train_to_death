@@ -67,6 +67,7 @@ namespace Tactical
             Paint("Gold","FFDC40"); Paint("Orange","FF9228"); Paint("Purple","A442EF");
             Paint("Runner","FFBF40"); Paint("Spitter","39D6D1"); Paint("Bomber","F14D49"); Paint("Acid","36D92A"); Paint("Pink","FFB6F2"); Paint("Ground","687480"); Paint("Goal","42E583");
             Paint("Path","475562"); Paint("Axis","93BCC7"); Paint("Focus","20E8FF");
+            Paint("Bone","E4BA96"); Paint("Bronze","A76A45"); Paint("Flesh","692A3B"); Paint("DeepFlesh","401C2A");
             prism = MakePrism();
             managedRun=RunStore.Load() && RunStore.Data.run!=null;
             if (!RunStore.Load()) { saveFailed=true; return; }
@@ -157,6 +158,9 @@ namespace Tactical
             cam.orthographicSize = 13;
             tiles.Clear();
             creatures.Clear();
+            creatureCells.Clear();
+            presentingShot=false;
+            if (hudRoot!=null) hudRoot.SetEnabled(true);
             nestModels.Clear();
             corpseModels.Clear();
             obstacleModels.Clear();
@@ -192,8 +196,18 @@ namespace Tactical
             }
             for (int i=0; i<game.CarCount; i++)
             {
-                cars[i] = Model(i==0 ? engine : wagon,board);
-                cars[i].localScale = new Vector3(1.32f,1.35f,2.05f);
+                integratedCar[i]=false;
+                if (i>0)
+                {
+                    cars[i]=ImportedModel(game.IsGastric(i) ? "Gastrique" : "Baliste",2.9f,true);
+                    integratedCar[i]=cars[i]!=null;
+                }
+                if (!integratedCar[i])
+                {
+                    cars[i] = Model(i==0 ? engine : wagon,board);
+                    cars[i].localScale = new Vector3(1.32f,1.35f,2.05f);
+                }
+                else cars[i].gameObject.AddComponent<WagonMotion>();
                 cars[i].SetPositionAndRotation(Centre(i),Heading(i));
                 decks[i] = new GameObject("Plateforme").transform;
                 decks[i].SetParent(board);
@@ -207,11 +221,24 @@ namespace Tactical
                 }
                 if (i>0)
                 {
-                    guns[i] = Model(ballista,board);
-                    guns[i].localScale = Vector3.one*1.4f;
-                    if (game.IsGastric(i))
-                        foreach (var part in guns[i].GetComponentsInChildren<MeshRenderer>())
-                            part.sharedMaterial=paints["Acid"];
+                    if (integratedCar[i])
+                    {
+                        guns[i]=FindPart(cars[i],game.IsGastric(i) ? "Fleur" : "Tourelle");
+                        if (!guns[i])
+                        {
+                            guns[i]=new GameObject("Pivot d'arme").transform;
+                            guns[i].SetParent(cars[i],false);
+                        }
+                        gunOffset[i]=Quaternion.Inverse(cars[i].rotation)*guns[i].rotation;
+                    }
+                    else
+                    {
+                        guns[i] = Model(ballista,board);
+                        guns[i].localScale = Vector3.one*1.4f;
+                        if (game.IsGastric(i))
+                            foreach (var part in guns[i].GetComponentsInChildren<MeshRenderer>())
+                                part.sharedMaterial=paints["Acid"];
+                    }
                 }
             }
             Sync();
@@ -290,22 +317,7 @@ namespace Tactical
                 root.SetActive(game.Visible(cell));
             }
             foreach (var item in nestModels) item.Value.SetActive(game.Visible(item.Key));
-            while (creatures.Count>game.Enemies.Count)
-            {
-                Destroy(creatures.Last().gameObject);
-                creatures.RemoveAt(creatures.Count-1);
-            }
-            while (creatures.Count<game.Enemies.Count) creatures.Add(Model(monster,board));
-            for (int i=0; i<creatures.Count; i++)
-            {
-                creatures[i].position = World(game.Enemies[i]);
-                creatures[i].gameObject.SetActive(game.Visible(game.Enemies[i]));
-                var kind=game.KindAt(game.Enemies[i]);
-                string color=kind==EnemyKind.Coureur ? "Runner" : kind==EnemyKind.Cracheur ? "Spitter" :
-                    kind==EnemyKind.Explosif ? "Bomber" : "Purple";
-                foreach (var part in creatures[i].GetComponentsInChildren<MeshRenderer>())
-                    if (part.name=="Purple") part.sharedMaterial=paints[color];
-            }
+            SyncCreatures();
             if (selected>=game.CarCount) selected=0;
             for (int i=game.CarCount; i<cars.Length; i++)
             {
@@ -349,7 +361,8 @@ namespace Tactical
             for (int i=1;i<game.CarCount;i++)
             {
                 Hex? target = i==selected && CanAim ? hover : null;
-                guns[i].rotation = target.HasValue ? Face(World(target.Value)-Centre(i)) : cars[i].rotation;
+                var facing=target.HasValue ? Face(World(target.Value)-Centre(i)) : cars[i].rotation;
+                guns[i].rotation = integratedCar[i] ? facing*gunOffset[i] : facing;
             }
             if (CanAim) Mark(selected,hover.Value,"Gold");
             if (hover.HasValue && !CanAim && !game.Acid.ContainsKey(hover.Value)) tiles[hover.Value].sharedMaterial = paints["Steel"];
@@ -369,8 +382,11 @@ namespace Tactical
                 decks[i].SetPositionAndRotation(cars[i].position,cars[i].rotation);
                 if (i>0)
                 {
-                    guns[i].position=cars[i].position;
-                    if (game.State==Phase.Convoi) guns[i].rotation=cars[i].rotation;
+                    if (!integratedCar[i])
+                    {
+                        guns[i].position=cars[i].position;
+                        if (game.State==Phase.Convoi) guns[i].rotation=cars[i].rotation;
+                    }
                 }
                 var paint = paints[i==0 ? "Red" : selected==i ? "Focus" : "Dark"];
                 for (int d=0; d<2; d++) plates[i,d].sharedMaterial = paint;
@@ -403,7 +419,7 @@ namespace Tactical
             if (saveFailed || game==null) return;
             var k = Keyboard.current;
             var mouse = Mouse.current;
-            if (OptionsMenu.IsOpen || OptionsMenu.BlockedFrame==Time.frameCount) return;
+            if (OptionsMenu.IsOpen || OptionsMenu.BlockedFrame==Time.frameCount || presentingShot) return;
             // Apply a confirmed reward before processing the next action.
             if (queuedReward>=0)
             {
@@ -467,13 +483,17 @@ namespace Tactical
             if (hover.HasValue && mouse.leftButton.wasPressedThisFrame)
             {
                 int i = game.At(hover.Value);
-                if (CanAim && game.Fire(selected,hover.Value,skill))
+                if (CanAim)
                 {
-                    Record("fire",selected,hover.Value.Q,hover.Value.R,(int)skill);
-                    Sync();
-                    if (!game.CanAct) { EndTurn(); return; }
+                    var targets=game.ProjectileTargets(selected,hover.Value,skill);
+                    if (targets.Length>0 && game.Fire(selected,hover.Value,skill))
+                    {
+                        Record("fire",selected,hover.Value.Q,hover.Value.R,(int)skill);
+                        StartCoroutine(PlayShot(selected,targets,skill));
+                        return;
+                    }
                 }
-                else if (i>0 && game.Hp[i]>0)
+                if (i>0 && game.Hp[i]>0)
                 { selected = i; locomotiveSelected=false; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; }
                 else if (i==0) { selected=0; locomotiveSelected=true; }
                 changed = true;
@@ -496,7 +516,7 @@ namespace Tactical
 
         void EndTurn()
         {
-            if (saveFailed || game.State!=Phase.Planification || game.PendingRewards>0) return;
+            if (saveFailed || presentingShot || game.State!=Phase.Planification || game.PendingRewards>0) return;
             selected = 0;
             hover = null;
             Highlight();
@@ -507,25 +527,20 @@ namespace Tactical
         {
             foreach (var phase in game.Resolve())
             {
-                Sync();
-                if (phase==Phase.Tir)
+                if (phase==Phase.Monstres)
                 {
-                    var path = game.Shot;
-                    var start = Centre(game.Shooter)+Vector3.up*1.18f;
-                    var end = World(path.Last())+Vector3.up*.83f;
-                    if (path.Length<2) continue;
-                    var bolt = Block(start,Face(end-start),new Vector3(.16f,.16f,.53f),"Gold");
-                    for (float t=0; t<1; t+=Time.deltaTime/(.11f*Vector3.Distance(start,end)/Root3))
-                    {
-                        bolt.position = Vector3.Lerp(start,end,t) + Vector3.up*(6*t*(1-t));
-                        yield return null;
-                    }
-                    Destroy(bolt.gameObject);
+                    yield return AnimateEnemies();
+                    Sync(); Highlight();
                 }
-                else if (phase==Phase.Convoi)
+                else
+                {
+                    Sync();
+                }
+                if (phase==Phase.Convoi)
                 {
                     Highlight();
                     var old = cars.Take(game.CarCount).Select(c=>c.rotation).ToArray();
+                    for (int i=1;i<game.CarCount;i++) { var motion=cars[i].GetComponent<WagonMotion>(); if (motion) motion.moving=true; }
                     for (float t=0; t<1; t+=Time.deltaTime/.46f)
                     {
                         for (int i=0; i<game.CarCount; i++)
@@ -535,9 +550,13 @@ namespace Tactical
                         }
                         yield return null;
                     }
-                    for (int i=0; i<game.CarCount; i++) cars[i].SetPositionAndRotation(Centre(i),Heading(i));
+                    for (int i=0; i<game.CarCount; i++)
+                    {
+                        cars[i].SetPositionAndRotation(Centre(i),Heading(i));
+                        var motion=cars[i].GetComponent<WagonMotion>(); if (motion) motion.moving=false;
+                    }
                 }
-                else yield return new WaitForSeconds(.16f);
+                else if (phase!=Phase.Monstres) yield return new WaitForSeconds(.16f);
             }
             Record("turn");
             if (managedRun && !saveFailed && (game.State==Phase.Victoire || game.State==Phase.Défaite))
