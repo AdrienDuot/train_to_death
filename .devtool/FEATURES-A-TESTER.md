@@ -123,3 +123,9 @@
 - [ ] Vérifier les nouveaux fonds et boutons générés dans le menu principal, la pause et les options à différentes résolutions.
 - [ ] Vérifier les icônes des compétences de baliste et de chambre gastrique, puis les utiliser normalement.
 - [ ] Vérifier les icônes et la sélection des récompenses de locomotive et de wagon, y compris les choix indisponibles.
+
+- [ ] Déclencher une montée de niveau : vérifier les trois cartes illustrées, leur description et leur sélection.
+- [ ] Choisir une récompense de locomotive et vérifier que le bonus est appliqué après confirmation.
+- [ ] Choisir une récompense de wagon, vérifier les incompatibilités, changer de wagon puis confirmer.
+- [ ] Enchaîner plusieurs récompenses, ouvrir Échap puis reprendre, et vérifier la sauvegarde après confirmation.
+- [ ] Vérifier le menu de récompense à plusieurs résolutions et vérifier que la carte et le combat restent bloqués pendant le choix.

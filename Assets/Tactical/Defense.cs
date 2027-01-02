@@ -402,6 +402,24 @@ namespace Tactical
             var k = Keyboard.current;
             var mouse = Mouse.current;
             if (OptionsMenu.IsOpen || OptionsMenu.BlockedFrame==Time.frameCount) return;
+            // Apply confirmed rewards before the next IMGUI layout pass.
+            if (queuedReward>=0)
+            {
+                int choice=queuedReward;
+                int car=queuedRewardCar;
+                queuedReward=-1;
+                if (game.ChooseUpgrade(choice,car))
+                {
+                    Record("reward",car,value:choice);
+                    rewardChoice=-1;
+                    rewardCar=0;
+                    Sync(); Highlight();
+                    if (game.PendingRewards==0 && !game.CanAct && game.CarCount>1) EndTurn();
+                }
+                return;
+            }
+            // A reward must be resolved before the camera or tactical shortcuts can act.
+            if (game.PendingRewards>0 && game.State==Phase.Planification) return;
             bool dangerNow=OptionsMenu.Held(k,5) ||
                 (PlayerPrefs.GetString("ttd.key.5","") == "" && k!=null && k.rightShiftKey.isPressed);
             if (dangerNow!=showDanger) { showDanger=dangerNow; Highlight(); }
@@ -565,6 +583,104 @@ namespace Tactical
         }
 
         Vector2 hudScroll;
+        int rewardChoice = -1;
+        int rewardCar;
+        int queuedReward = -1;
+        int queuedRewardCar;
+
+        static bool RewardNeedsWagon(Upgrade offer) => offer==Upgrade.Triple || offer==Upgrade.Explosif ||
+            offer==Upgrade.Flaque || offer==Upgrade.WagonActions || offer==Upgrade.WagonHealth || offer==Upgrade.WagonRepair;
+
+        bool CanApplyReward(Upgrade offer, int car)
+        {
+            if (!RewardNeedsWagon(offer)) return true;
+            if (car<1 || car>=game.CarCount) return false;
+            if ((offer==Upgrade.Triple || offer==Upgrade.Explosif || offer==Upgrade.Flaque) && !game.CanReceive(car,offer)) return false;
+            return offer!=Upgrade.WagonRepair || game.Hp[car]<game.MaximumHealth[car];
+        }
+
+        static string RewardTitle(Upgrade offer)
+        {
+            switch (offer)
+            {
+                case Upgrade.Hull: return "COQUE RENFORCÉE";
+                case Upgrade.Repair: return "RÉPARATION";
+                case Upgrade.Vitality: return "CŒUR VIVANT";
+                case Upgrade.WagonActions: return "TENDONS VIFS";
+                case Upgrade.WagonHealth: return "BLINDAGE OSSEUX";
+                case Upgrade.WagonRepair: return "RÉPARER LE WAGON";
+                case Upgrade.Triple: return "TRIPLE TIR";
+                case Upgrade.Explosif: return "TRAIT EXPLOSIF";
+                default: return "FLAQUE CORROSIVE";
+            }
+        }
+
+        static string RewardDetail(Upgrade offer)
+        {
+            switch (offer)
+            {
+                case Upgrade.Hull: return "Locomotive : +3 PV max";
+                case Upgrade.Repair: return "Locomotive : +5 PV";
+                case Upgrade.Vitality: return "Locomotive : +1 PV max";
+                case Upgrade.WagonActions: return "Wagon : +1 PA";
+                case Upgrade.WagonHealth: return "Wagon : +3 PV max";
+                case Upgrade.WagonRepair: return "Wagon : +5 PV";
+                default: return "Débloque une compétence";
+            }
+        }
+
+        void DrawRewards()
+        {
+            float width=Mathf.Min(800,Screen.width/Scale-30);
+            float height=590;
+            float x=(Screen.width/Scale-width)/2;
+            float y=(Screen.height/Scale-height)/2;
+            Color previousColor=GUI.color;
+            GUI.color=new Color(0,0,0,.70f);
+            GUI.DrawTexture(new Rect(0,0,Screen.width/Scale,Screen.height/Scale),Texture2D.whiteTexture);
+            GUI.color=previousColor;
+            GUI.Box(new Rect(x,y,width,height),"MUTATION DISPONIBLE");
+            GUI.Label(new Rect(x+30,y+45,width-60,25),"Choisis une amélioration, puis confirme ton choix.");
+            float gap=12;
+            float cardWidth=(width-60-2*gap)/3;
+            for (int i=0; i<game.Offers.Count; i++)
+            {
+                var offer=game.Offers[i];
+                var rect=new Rect(x+30+i*(cardWidth+gap),y+78,cardWidth,260);
+                if (TacticalUI.RewardCard(rect,offer,RewardTitle(offer),RewardDetail(offer),rewardChoice==i))
+                {
+                    rewardChoice=i;
+                    rewardCar=selected>0 && selected<game.CarCount ? selected : 0;
+                }
+            }
+            bool chosen=rewardChoice>=0 && rewardChoice<game.Offers.Count;
+            if (chosen && RewardNeedsWagon(game.Offers[rewardChoice]))
+            {
+                GUI.Label(new Rect(x+30,y+355,width-60,24),"Choisis le wagon à améliorer :");
+                float wagonWidth=(width-60-Mathf.Max(0,game.CarCount-2)*6)/Mathf.Max(1,game.CarCount-1);
+                for (int car=1; car<game.CarCount; car++)
+                {
+                    bool compatible=CanApplyReward(game.Offers[rewardChoice],car);
+                    GUI.enabled=compatible;
+                    GUI.backgroundColor=rewardCar==car ? TacticalUI.Selected : Color.white;
+                    string name=game.IsGastric(car) ? $"Gastrique {car}" : $"Baliste {car}";
+                    if (GUI.Button(new Rect(x+30+(car-1)*(wagonWidth+6),y+385,wagonWidth,42),name)) rewardCar=car;
+                }
+                GUI.enabled=true;
+                GUI.backgroundColor=Color.white;
+                if (!CanApplyReward(game.Offers[rewardChoice],rewardCar))
+                    GUI.Label(new Rect(x+30,y+435,width-60,38),"Sélectionne un wagon compatible et pouvant recevoir cette amélioration.");
+            }
+            else if (chosen)
+                GUI.Label(new Rect(x+30,y+370,width-60,40),"Cette amélioration s'applique à la locomotive.");
+            GUI.enabled=chosen && CanApplyReward(game.Offers[rewardChoice],rewardCar);
+            if (GUI.Button(new Rect(x+width/2-150,y+520,300,46),"CONFIRMER L'AMÉLIORATION"))
+            {
+                queuedReward=rewardChoice;
+                queuedRewardCar=RewardNeedsWagon(game.Offers[rewardChoice]) ? rewardCar : 0;
+            }
+            GUI.enabled=true;
+        }
 
         void OnGUI()
         {
@@ -583,6 +699,12 @@ namespace Tactical
                 return;
             }
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale,Scale,1));
+            if (game.PendingRewards>0 && game.State==Phase.Planification)
+            {
+                DrawRewards();
+                return;
+            }
+            rewardChoice=-1;
             GUI.Box(new Rect(10,10,224,700), GUIContent.none);
             GUI.backgroundColor = Color.white;
             GUILayout.BeginArea(new Rect(23,20,198,684));
@@ -652,35 +774,6 @@ namespace Tactical
             if (GUILayout.Button("Terminer le tour  ·  Espace",GUILayout.Height(32))) EndTurn();
             GUI.enabled = true;
             GUI.backgroundColor = Color.white;
-            if (game.PendingRewards>0 && game.State==Phase.Planification)
-            {
-                GUILayout.Label("Choisis une amélioration");
-                for (int i=0; i<game.Offers.Count; i++)
-                {
-                    var offer=game.Offers[i];
-                    bool newSkill=offer==Upgrade.Triple || offer==Upgrade.Explosif || offer==Upgrade.Flaque;
-                    bool wagon=newSkill || offer==Upgrade.WagonActions || offer==Upgrade.WagonHealth || offer==Upgrade.WagonRepair;
-                    string label=offer==Upgrade.Hull ? "Locomotive : +3 PV max" :
-                        offer==Upgrade.Repair ? "Locomotive : +5 PV" :
-                        offer==Upgrade.Vitality ? "Locomotive : +1 PV max" :
-                        offer==Upgrade.WagonActions ? "Wagon : +1 PA" :
-                        offer==Upgrade.WagonHealth ? "Wagon : +3 PV max" :
-                        offer==Upgrade.WagonRepair ? "Wagon : +5 PV" :
-                        offer==Upgrade.Triple ? "Apprendre triple tir" :
-                        offer==Upgrade.Explosif ? "Apprendre trait explosif" : "Apprendre flaque corrosive";
-                    GUI.enabled=!wagon || selected>0 && (!newSkill || game.CanReceive(selected,offer)) &&
-                        (offer!=Upgrade.WagonRepair || game.Hp[selected]<game.MaximumHealth[selected]);
-                    if (TacticalUI.UpgradeButton(offer,label) && game.ChooseUpgrade(i,selected))
-                    {
-                        Record("reward",selected,value:i);
-                        Sync(); Highlight();
-                        if (game.PendingRewards==0 && !game.CanAct && game.CarCount>1) EndTurn();
-                        break;
-                    }
-                }
-                GUI.enabled=true;
-                if (selected==0 && game.CarCount>1) GUILayout.Label("Sélectionne un wagon pour ses bonus");
-            }
             if (GUILayout.Button("Carte · M")) ToggleMap();
             if (GUILayout.Button("Recentrer · C")) Recenter();
             if (managedRun)

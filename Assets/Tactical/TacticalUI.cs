@@ -7,7 +7,7 @@ namespace Tactical
     {
         static GUISkin skin;
         static Texture2D engineIcon, ballistaIcon, gastricIcon, healthTrack, healthFill, actionOn, actionOff;
-        static GUIStyle rowLabel, iconButtonLabel;
+        static GUIStyle rowLabel, iconButtonLabel, rewardCardStyle, rewardTitleStyle, rewardDetailStyle;
         static readonly System.Collections.Generic.Dictionary<string, Texture2D> icons = new System.Collections.Generic.Dictionary<string, Texture2D>();
         static readonly Color Bone = new Color(1f, .85f, .70f);
         public static readonly Color Selected = new Color(1f, .72f, .33f);
@@ -113,13 +113,30 @@ namespace Tactical
             return IconButton($"{skill} · {cost} PA", icon);
         }
 
-        public static bool UpgradeButton(Upgrade upgrade, string label)
+        static string UpgradeIcon(Upgrade upgrade) =>
+            upgrade == Upgrade.Triple ? "triple" : upgrade == Upgrade.Explosif ? "explosion" :
+            upgrade == Upgrade.Flaque ? "puddle" : upgrade == Upgrade.WagonActions ? "tendons" :
+            upgrade == Upgrade.Repair || upgrade == Upgrade.WagonRepair ? "repair" :
+            upgrade == Upgrade.Vitality ? "heart" : "shield";
+
+        public static bool RewardCard(Rect rect, Upgrade upgrade, string title, string detail, bool selected)
         {
-            string icon = upgrade == Upgrade.Triple ? "triple" : upgrade == Upgrade.Explosif ? "explosion" :
-                upgrade == Upgrade.Flaque ? "puddle" : upgrade == Upgrade.WagonActions ? "tendons" :
-                upgrade == Upgrade.Repair || upgrade == Upgrade.WagonRepair ? "repair" :
-                upgrade == Upgrade.Vitality ? "heart" : "shield";
-            return IconButton(label, icon);
+            Color oldColor = GUI.color;
+            GUI.color = selected ? new Color(1f, .77f, .43f, 1f) : Color.white;
+            bool clicked = GUI.Button(rect, GUIContent.none, rewardCardStyle);
+            GUI.color = oldColor;
+            if (Event.current.type != EventType.Repaint) return clicked;
+            string iconName = UpgradeIcon(upgrade);
+            if (!icons.TryGetValue(iconName, out Texture2D icon))
+            {
+                icon = Load("reward_" + iconName);
+                icons[iconName] = icon;
+            }
+            float size = Mathf.Min(rect.width - 30, rect.height * .52f);
+            if (icon != null) GUI.DrawTexture(new Rect(rect.center.x-size/2, rect.y+20, size, size), icon, ScaleMode.ScaleToFit);
+            GUI.Label(new Rect(rect.x+8, rect.y+rect.height*.62f, rect.width-16, 48), title, rewardTitleStyle);
+            GUI.Label(new Rect(rect.x+8, rect.y+rect.height*.80f, rect.width-16, 38), detail, rewardDetailStyle);
+            return clicked;
         }
 
         public static void Apply()
@@ -149,6 +166,20 @@ namespace Tactical
                 rowLabel = new GUIStyle(skin.label) { fontSize = 11, wordWrap = false,
                     alignment = TextAnchor.MiddleLeft, padding = new RectOffset(0, 0, 0, 0) };
                 iconButtonLabel = new GUIStyle(rowLabel) { wordWrap = true };
+                rewardCardStyle = new GUIStyle(skin.button);
+                var card = Load("reward_card");
+                if (card != null)
+                {
+                    rewardCardStyle.normal.background = card;
+                    rewardCardStyle.hover.background = card;
+                    rewardCardStyle.active.background = card;
+                    rewardCardStyle.focused.background = card;
+                    rewardCardStyle.border = new RectOffset(42, 42, 48, 48);
+                }
+                rewardTitleStyle = new GUIStyle(skin.label) { fontSize = 15, fontStyle = FontStyle.Bold,
+                    alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                rewardDetailStyle = new GUIStyle(skin.label) { fontSize = 12,
+                    alignment = TextAnchor.MiddleCenter, wordWrap = true };
                 engineIcon = Load("icon_engine");
                 ballistaIcon = Load("icon_ballista");
                 gastricIcon = Load("icon_gastric");
