@@ -359,3 +359,20 @@ for (int seed=0;seed<20;seed++)
     if (turns>40) throw new Exception("varied encounter did not finish");
 }
 Console.WriteLine("20 varied encounters completed without overlaps");
+var nestGame=new Battle(new Rules {nestCount=2,initial=0,wave=0,seed=17});
+var nestRepeat=new Battle(new Rules {nestCount=2,initial=0,wave=0,seed=17});
+Check(nestGame.Nests.Count==2 && nestGame.Nests.Keys.SequenceEqual(nestRepeat.Nests.Keys) &&
+    nestGame.Nests.Keys.All(h=>!nestGame.Track.Contains(h) && nestGame.At(h)<0), "seeded nests off rails");
+CompleteTurn(nestGame);
+var spawning=nestGame.Resolve().GetEnumerator();
+while (spawning.MoveNext() && spawning.Current!=Renforts) {}
+Check(nestGame.Enemies.Count==2 &&
+    nestGame.Enemies.All(h=>nestGame.Nests.Keys.Any(n=>h.Distance(n)==1)), "nests produce reinforcements");
+while (spawning.MoveNext()) {}
+var training=new Battle(new Rules {nestCount=1, initial=0,wave=0,range=30});
+var nest=training.Nests.Keys.Single();
+Check(training.Fire(1,nest) && training.Nests[nest]==1,"nest first hit");
+Check(training.Fire(1,nest) && !training.Nests.ContainsKey(nest) && training.Biomass==3,"nest destroyed and biomass");
+CompleteTurn(training);
+CompleteTurn(training);
+Check(training.Enemies.Count==0,"destroyed nest stops spawning");

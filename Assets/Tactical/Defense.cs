@@ -17,6 +17,7 @@ namespace Tactical
         readonly Dictionary<Hex,Renderer> tiles = new Dictionary<Hex,Renderer>();
         readonly Dictionary<string,Material> paints = new Dictionary<string,Material>();
         readonly List<Transform> creatures = new List<Transform>();
+        readonly Dictionary<Hex,GameObject> nestModels = new Dictionary<Hex,GameObject>();
         Mesh prism;
         Vector3 pan;
         Hex? hover;
@@ -127,6 +128,7 @@ namespace Tactical
             cam.orthographicSize = 13;
             tiles.Clear();
             creatures.Clear();
+            nestModels.Clear();
             for (int x=0; x<settings.width; x++)
             for (int y=0; y<settings.height; y++)
             {
@@ -186,6 +188,25 @@ namespace Tactical
 
         void Sync()
         {
+            foreach (var cell in nestModels.Keys.Where(h=>!game.Nests.ContainsKey(h)).ToArray())
+            {
+                Destroy(nestModels[cell]);
+                nestModels.Remove(cell);
+            }
+            foreach (var cell in game.Nests.Keys)
+            {
+                if (nestModels.ContainsKey(cell)) continue;
+                var root=new GameObject("Nid");
+                root.transform.SetParent(board);
+                root.transform.position=World(cell);
+                var shell=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                Destroy(shell.GetComponent<Collider>());
+                shell.transform.SetParent(root.transform,false);
+                shell.transform.localPosition=Vector3.up*.35f;
+                shell.transform.localScale=new Vector3(1.2f,.7f,1.2f);
+                shell.GetComponent<Renderer>().sharedMaterial=paints["Purple"];
+                nestModels[cell]=root;
+            }
             while (creatures.Count>game.Enemies.Count)
             {
                 Destroy(creatures.Last().gameObject);
@@ -220,6 +241,7 @@ namespace Tactical
                 var h = pair.Key;
                 string color = game.Track.Contains(h) ? "Path" : "Ground";
                 if (game.Track.Last().Distance(h)==0) color="Goal";
+                if (game.Nests.ContainsKey(h)) color="Purple";
 
                 if (danger.Contains(h)) color="Red";
                 if (selected!=0 && game.CanTarget(selected,h,skill)) color="Axis";
@@ -389,6 +411,9 @@ namespace Tactical
             GUILayout.Label($"Parcours   {game.Head-game.DepartureIndex} / {game.Track.Count-1-game.DepartureIndex}     •     {game.Enemies.Count} monstres");
             GUILayout.Space(6);
             GUILayout.Label($"Locomotive     {game.Hp[0]} PV");
+            GUILayout.Label($"Nids : {game.Nests.Count}");
+            if (hover.HasValue && game.Nests.TryGetValue(hover.Value,out int nestHealth))
+                GUILayout.Label($"Nid survolé : {nestHealth} PV");
             GUILayout.Label($"Niveau {game.Level}   XP {game.Experience}/{game.Level*5}");
             GUILayout.Label($"Biomasse {game.Biomass}");
             GUI.enabled = game.State==Phase.Planification && game.UltimateCharge>=5 && !game.UltimateUsed;

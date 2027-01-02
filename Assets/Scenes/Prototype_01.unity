@@ -432,6 +432,8 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   settings:
+    nestCount: 2
+    nestInterval: 2
     variedEnemies: 1
     startingWagons: 2
     width: 15

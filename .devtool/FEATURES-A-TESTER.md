@@ -6,7 +6,7 @@
 - [X] Continuer la carte avec la locomotive seule.
 - [ ] Sélectionner une baliste et prévisualiser le trait osseux.
 - [ ] Vérifier le tir perforant et les ennemis touchés.
-- [X] Utiliser les deux PA et observer la fin automatique du tour.
+- [ ] Utiliser les deux PA et observer la fin automatique du tour.
 - [X] Terminer un tour avec le bouton et avec Espace.
 - [ ] Vérifier le crachat d’acide de la chambre gastrique.
 - [ ] Maintenir Maj pour afficher les cases de danger.
@@ -37,3 +37,10 @@
 - [ ] Vérifier que les Explosifs rouges disparaissent après avoir attaqué au contact.
 - [ ] Recommencer avec la même seed et vérifier que les types et positions des monstres sont identiques.
 - [ ] Vérifier que les renforts n’agissent qu’au tour suivant leur apparition.
+- [ ] Vérifier que deux nids violets apparaissent hors des rails au début de la partie.
+- [ ] Survoler un nid et vérifier que ses PV s’affichent.
+- [ ] Vérifier qu’un nid génère un ennemi adjacent tous les deux tours.
+- [ ] Détruire un nid en deux tirs et vérifier qu’il ne génère plus d’ennemis.
+- [ ] Vérifier qu’un nid détruit rapporte trois points de biomasse.
+- [ ] Vérifier qu’un trait explosif percute un nid et affiche la bonne zone.
+- [ ] Vérifier que les monstres contournent les nids et ne partagent pas leurs cases.

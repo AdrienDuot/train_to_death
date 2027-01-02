@@ -18,3 +18,5 @@ Créer apparitions par bord, nids destructibles et vagues scénarisées. Ajouter
 Référence : [document de conception](../../Docs/06-Bestiaire.md)
 
 Les vagues utilisent la seed et contiennent les quatre espèces si Varied Enemies est activé. Nids et cadavres restent à développer.
+
+Deux nids destructibles sont placés avec la seed et produisent un renfort chacun tous les deux tours. Les cadavres et les vagues scénarisées restent à développer. Vérification Unity nécessaire.
