@@ -1,0 +1,3 @@
+je voudrais que les ennemies n'est pas qu'un seul pv mais que leur pv ne soit pas trop grand pour étre incompréhensible un ennemie pour avoir de 1 à 15 pv et les tourelles aurait des dégats aléatoires de 5 à 15 peut étre 
+je voudrais aussi que toutes les créatures se déplacent plus vite 2 pour le cuirassé et 3 ou 4 pour les autres et 5 pour le monstres sprinter 
+la locomotive se déplace aussi de 2 ou 3 en fonction du niveaux ou de si elle percute des monstres ce qui la stop 
