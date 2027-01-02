@@ -137,3 +137,5 @@
 - [ ] Choisir chaque type de récompense et un wagon compatible ; vérifier la reprise et la sauvegarde.
 - [ ] Vérifier le HUD, les menus et les raccourcis à plusieurs résolutions, puis réaffecter et réinitialiser les touches.
 - [ ] Ouvrir la scène carrée Prototype_02 et vérifier ses boutons, son HUD et son retour visuel.
+
+- [ ] Vérifier les fonds des panneaux, des boutons et des cartes de récompense et l’absence de messages « Image not found » dans la console Unity.

@@ -16,19 +16,19 @@
 .skill { width: 105px; height: 75px; align-items: center; justify-content: center; background-color: rgb(43, 22, 28); border-width: 1px; border-color: rgb(125, 86, 77); margin: 3px; }
 .skill-icon { width: 43px; height: 38px; -unity-background-scale-mode: scale-to-fit; }
 .skill-name { font-size: 11px; -unity-text-align: middle-center; white-space: normal; }
-.button { color: rgb(250, 220, 185); background-image: resource("Art/TacticalUI/button"); -unity-slice-left: 50; -unity-slice-right: 50; -unity-slice-top: 18; -unity-slice-bottom: 18; border-width: 0; background-color: rgba(255,255,255,0); min-height: 38px; padding: 6px 18px; margin: 4px; -unity-text-align: middle-center; white-space: normal; }
-.button:hover { background-image: resource("Art/TacticalUI/button_hover"); }
+.button { color: rgb(250, 220, 185); background-image: url("../Art/TacticalUI/button.png"); -unity-slice-left: 50; -unity-slice-right: 50; -unity-slice-top: 18; -unity-slice-bottom: 18; border-width: 0; background-color: rgba(255,255,255,0); min-height: 38px; padding: 6px 18px; margin: 4px; -unity-text-align: middle-center; white-space: normal; }
+.button:hover { background-image: url("../Art/TacticalUI/button_hover.png"); }
 .button:disabled { opacity: 0.4; }
 .turn { width: 175px; height: 52px; -unity-font-style: bold; }
 .tools { position: absolute; right: 12px; top: 12px; flex-direction: row; }
 .tools .button { min-width: 95px; }
 .modal-overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(0,0,0,0.72); align-items: center; justify-content: center; }
-.panel { background-image: resource("Art/TacticalUI/panel"); -unity-slice-left: 48; -unity-slice-right: 48; -unity-slice-top: 35; -unity-slice-bottom: 35; background-color: rgba(0,0,0,0); padding: 38px; width: 720px; max-width: 95%; max-height: 94%; }
+.panel { background-image: url("../Art/TacticalUI/panel.png"); -unity-slice-left: 48; -unity-slice-right: 48; -unity-slice-top: 35; -unity-slice-bottom: 35; background-color: rgba(0,0,0,0); padding: 38px; width: 720px; max-width: 95%; max-height: 94%; }
 .heading { font-size: 28px; -unity-font-style: bold; -unity-text-align: middle-center; margin-bottom: 16px; }
 .section { font-size: 18px; -unity-font-style: bold; margin-top: 12px; }
 .center { -unity-text-align: middle-center; }
 .cards { flex-direction: row; justify-content: center; flex-shrink: 1; }
-.reward-card { flex-grow: 1; width: 180px; height: 250px; margin: 6px; align-items: center; justify-content: center; background-image: resource("Art/TacticalUI/reward_card"); -unity-background-scale-mode: stretch-to-fill; background-color: rgba(0,0,0,0); border-width: 2px; border-color: rgba(0,0,0,0); padding: 12px; }
+.reward-card { flex-grow: 1; width: 180px; height: 250px; margin: 6px; align-items: center; justify-content: center; background-image: url("../Art/TacticalUI/reward_card.png"); -unity-background-scale-mode: stretch-to-fill; background-color: rgba(0,0,0,0); border-width: 2px; border-color: rgba(0,0,0,0); padding: 12px; }
 .reward-icon { width: 95px; height: 95px; -unity-background-scale-mode: scale-to-fit; }
 .reward-title { font-size: 16px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
 .reward-detail { font-size: 12px; -unity-text-align: middle-center; white-space: normal; }
