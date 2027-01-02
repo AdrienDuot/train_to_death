@@ -113,3 +113,9 @@
 - [ ] Vérifier les boutons de sélection de locomotive, de wagon et de compétence avec le nouveau thème.
 - [ ] Choisir une récompense de locomotive puis une récompense de wagon avec le nouveau thème.
 - [ ] Vérifier la lisibilité et l’accès aux commandes des menus en plusieurs résolutions.
+
+- [ ] Vérifier les icônes locomotive, baliste et chambre gastrique dans le panneau du convoi.
+- [ ] Vérifier que chaque barre de PV diminue après les dégâts et augmente après une réparation.
+- [ ] Dépenser puis récupérer des PA : vérifier le nombre et les symboles allumés pour chaque wagon.
+- [ ] Avec cinq wagons et une récompense en attente, faire défiler le panneau et vérifier que toutes les commandes restent accessibles.
+- [ ] Vérifier les panneaux et boutons graphiques dans le menu principal, les options et la pause.

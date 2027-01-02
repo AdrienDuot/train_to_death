@@ -415,7 +415,12 @@ namespace Tactical
                     OptionsMenu.Value(k,6)-OptionsMenu.Value(k,7))*Time.deltaTime*12;
             }
             if (mouse!=null && mouse.scroll.y.ReadValue()!=0)
-                cam.orthographicSize = Mathf.Clamp(cam.orthographicSize-Mathf.Sign(mouse.scroll.y.ReadValue()),4,26);
+            {
+                Vector2 pointer=mouse.position.ReadValue();
+                bool overHud=!showMap && pointer.x<=240*Scale && Screen.height-pointer.y<=715*Scale;
+                if (!overHud)
+                    cam.orthographicSize = Mathf.Clamp(cam.orthographicSize-Mathf.Sign(mouse.scroll.y.ReadValue()),4,26);
+            }
             Follow();
             if (showMap || game.State!=Phase.Planification || game.PendingRewards>0) return;
             if (OptionsMenu.Pressed(k,4)) { EndTurn(); return; }
@@ -559,6 +564,8 @@ namespace Tactical
                 "Rouge : locomotive   ·   Cyan : wagons   ·   Violet : nid   ·   Jaune : aiguillage   ·   Orange : objectif");
         }
 
+        Vector2 hudScroll;
+
         void OnGUI()
         {
             if (OptionsMenu.IsOpen) return;
@@ -579,12 +586,12 @@ namespace Tactical
             GUI.Box(new Rect(10,10,224,700), GUIContent.none);
             GUI.backgroundColor = Color.white;
             GUILayout.BeginArea(new Rect(23,20,198,684));
+            hudScroll = GUILayout.BeginScrollView(hudScroll);
             GUILayout.Label("<b>TRAIN TO DEATH</b>");
             GUILayout.Label($"Tour {game.Turn}    /    {game.State}");
             GUILayout.Label($"Parcours   {game.Head-game.DepartureIndex} / {game.Track.Count-1-game.DepartureIndex}     •     {game.Enemies.Count} monstres");
             GUILayout.Space(6);
-            GUI.backgroundColor=locomotiveSelected ? TacticalUI.Selected : Color.white;
-            if (GUILayout.Button($"Locomotive  {game.Hp[0]}/{game.MaximumHealth[0]} PV"))
+            if (TacticalUI.UnitRow("LOCOMOTIVE", game.Hp[0], game.MaximumHealth[0], 0, 0, locomotiveSelected, true, false))
             { selected=0; locomotiveSelected=true; Highlight(); }
             GUI.backgroundColor=Color.white;
             if (game.InitialNests>0)
@@ -617,9 +624,10 @@ namespace Tactical
             GUI.enabled = game.State==Phase.Planification;
             for (int i=1; i<game.CarCount; i++)
             {
-                string status = $"{game.ActionPoints[i]}/{game.MaximumActions[i]} PA";
-                GUI.backgroundColor = selected==i ? TacticalUI.Selected : Color.white;
-                if (GUILayout.Button($"B{i}   {game.Hp[i]}/{game.MaximumHealth[i]} PV   {status}",GUILayout.Height(27)) && game.Hp[i]>0)
+                bool gastric = game.IsGastric(i);
+                string title = gastric ? $"GASTRIQUE {i}" : $"BALISTE {i}";
+                if (TacticalUI.UnitRow(title, game.Hp[i], game.MaximumHealth[i], game.ActionPoints[i],
+                    game.MaximumActions[i], selected==i, false, gastric) && game.Hp[i]>0)
                 { selected=i; locomotiveSelected=false; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; Highlight(); }
             }
             GUI.backgroundColor = Color.white;
@@ -684,6 +692,7 @@ namespace Tactical
             else if (GUILayout.Button("Recommencer")) Restart();
             GUILayout.Label("Flèches · Q/E · Molette · C · M carte");
             GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Vise dans le disque bleu");
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
             if (game.State==Phase.Victoire || game.State==Phase.Défaite)
                 GUI.Box(new Rect(Screen.width/Scale/2-90,40,180,56),$"<size=26>{game.State}</size>");

@@ -6,6 +6,8 @@ namespace Tactical
     public static class TacticalUI
     {
         static GUISkin skin;
+        static Texture2D engineIcon, ballistaIcon, gastricIcon, healthTrack, healthFill, actionOn, actionOff;
+        static GUIStyle rowLabel;
         static readonly Color Bone = new Color(1f, .85f, .70f);
         public static readonly Color Selected = new Color(1f, .72f, .33f);
 
@@ -50,6 +52,44 @@ namespace Tactical
             style.border = new RectOffset(12, 12, 12, 12);
         }
 
+
+        static Texture2D Load(string name) => Resources.Load<Texture2D>("TacticalUI/" + name);
+
+        // The row is one button: icons and meters never intercept wagon selection.
+        public static bool UnitRow(string title, int health, int maximumHealth, int actions, int maximumActions,
+            bool selected, bool engine, bool gastric)
+        {
+            Rect rect = GUILayoutUtility.GetRect(1, 48, GUILayout.ExpandWidth(true));
+            Color previous = GUI.backgroundColor;
+            GUI.backgroundColor = selected ? Selected : Color.white;
+            bool clicked = GUI.Button(rect, GUIContent.none);
+            GUI.backgroundColor = previous;
+            if (Event.current.type != EventType.Repaint) return clicked;
+
+            Texture2D icon = engine ? engineIcon : gastric ? gastricIcon : ballistaIcon;
+            if (icon != null) GUI.DrawTexture(new Rect(rect.x + 3, rect.y + 4, 38, 38), icon, ScaleMode.ScaleToFit);
+            GUI.Label(new Rect(rect.x + 43, rect.y + 3, rect.width - 47, 14), title, rowLabel);
+            GUI.Label(new Rect(rect.x + 43, rect.y + 16, rect.width - 47, 13),
+                $"PV {health}/{maximumHealth}", rowLabel);
+            float barWidth = Mathf.Max(0, rect.width - 53);
+            Rect bar = new Rect(rect.x + 43, rect.y + 30, barWidth, 7);
+            if (healthTrack != null) GUI.DrawTexture(bar, healthTrack);
+            float ratio = maximumHealth > 0 ? Mathf.Clamp01((float)health / maximumHealth) : 0;
+            if (healthFill != null && ratio > 0 && barWidth > 4)
+                GUI.DrawTexture(new Rect(bar.x + 2, bar.y + 2, (bar.width - 4) * ratio, 3), healthFill);
+            if (!engine)
+            {
+                GUI.Label(new Rect(rect.x + 43, rect.y + 37, 55, 11), $"PA {actions}/{maximumActions}", rowLabel);
+                int count = Mathf.Min(maximumActions, 5);
+                for (int i = 0; i < count; i++)
+                {
+                    var symbol = i < actions ? actionOn : actionOff;
+                    if (symbol != null) GUI.DrawTexture(new Rect(rect.x + 99 + i * 11, rect.y + 38, 10, 7), symbol);
+                }
+            }
+            return clicked;
+        }
+
         public static void Apply()
         {
             if (skin == null)
@@ -57,10 +97,10 @@ namespace Tactical
                 skin = Object.Instantiate(GUI.skin);
                 skin.name = "Train to Death UI";
                 skin.hideFlags = HideFlags.HideAndDontSave;
-                var panel = Panel(new Color(.13f, .055f, .085f, .96f), new Color(.47f, .25f, .25f), 7);
-                var normal = Panel(new Color(.19f, .09f, .11f, .98f), new Color(.52f, .32f, .29f), 8);
-                var hover = Panel(new Color(.29f, .12f, .10f, 1), new Color(1f, .63f, .22f), 8);
-                var active = Panel(new Color(.38f, .16f, .08f, 1), new Color(1f, .78f, .36f), 8);
+                var panel = Load("panel") ?? Panel(new Color(.13f, .055f, .085f, .96f), new Color(.47f, .25f, .25f), 7);
+                var normal = Load("button") ?? Panel(new Color(.19f, .09f, .11f, .98f), new Color(.52f, .32f, .29f), 8);
+                var hover = Load("button_hover") ?? Panel(new Color(.29f, .12f, .10f, 1), new Color(1f, .63f, .22f), 8);
+                var active = Load("button_active") ?? Panel(new Color(.38f, .16f, .08f, 1), new Color(1f, .78f, .36f), 8);
                 Configure(skin.box, panel, panel, panel);
                 skin.box.alignment = TextAnchor.UpperCenter;
                 skin.box.fontStyle = FontStyle.Bold;
@@ -72,6 +112,15 @@ namespace Tactical
                 skin.label.normal.textColor = Bone;
                 skin.label.wordWrap = true;
                 skin.label.richText = true;
+                rowLabel = new GUIStyle(skin.label) { fontSize = 11, wordWrap = false,
+                    alignment = TextAnchor.MiddleLeft, padding = new RectOffset(0, 0, 0, 0) };
+                engineIcon = Load("icon_engine");
+                ballistaIcon = Load("icon_ballista");
+                gastricIcon = Load("icon_gastric");
+                healthTrack = Load("health_track");
+                healthFill = Load("health_fill");
+                actionOn = Load("pa_on");
+                actionOff = Load("pa_off");
             }
             GUI.skin = skin;
         }
