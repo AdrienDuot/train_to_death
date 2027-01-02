@@ -20,3 +20,5 @@ Référence : [document de conception](../../Docs/12-Interface.md)
 Rotation libre de la caméra avec Q et E ajoutée. Les menus et réglages restent à développer.
 
 Touches M, C, Q et E résolues selon la disposition clavier courante. Le recentrage remet le convoi au centre et réinitialise l’orientation. Vérification AZERTY et QWERTY nécessaire.
+
+Menu Échap, qualité, FPS maximum, résolution et réaffectation des touches ajoutés. Vérification Unity et réglages complémentaires restent à réaliser.

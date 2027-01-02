@@ -6,8 +6,10 @@ namespace Tactical
     public class Bootstrap : MonoBehaviour
     {
         bool confirmNew;
+        void Awake() { if (!GetComponent<OptionsMenu>()) gameObject.AddComponent<OptionsMenu>(); }
         void OnGUI()
         {
+            if (OptionsMenu.IsOpen) return;
             float scale=Mathf.Min(Screen.width/800f,Screen.height/600f);
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             GUI.Box(new Rect(140,70,520,460),"TRAIN TO DEATH");
@@ -19,6 +21,7 @@ namespace Tactical
                 return;
             }
             GUILayout.Label($"ADN permanent : {RunStore.Data.dna}");
+            if (GUILayout.Button("Options · Échap")) GetComponent<OptionsMenu>().Toggle();
             if (RunStore.Data.run!=null && GUILayout.Button("Continuer la partie",GUILayout.Height(40)))
                 SceneManager.LoadScene("Prototype_01");
             if (!confirmNew && GUILayout.Button("Nouvelle partie",GUILayout.Height(40)))

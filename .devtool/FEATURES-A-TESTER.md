@@ -7,9 +7,9 @@
 - [X] Sélectionner une baliste et prévisualiser le trait osseux.
 - [X] Vérifier le tir perforant et les ennemis touchés.
 - [X] Utiliser les deux PA et observer la fin automatique du tour.
-- [X] Terminer un tour avec le bouton et avec Espace.
+- [ ] Terminer un tour avec le bouton et avec Espace.
 - [X] Vérifier le crachat d’acide de la chambre gastrique.
-- [X] Maintenir Maj pour afficher les cases de danger.
+- [ ] Maintenir Maj pour afficher les cases de danger.
 - [ ] Charger et utiliser l’onde de choc de la locomotive.
 - [X] Atteindre un niveau et choisir parmi trois récompenses.
 - [X] Sélectionner un wagon pour lui attribuer un bonus de PV ou de PA.
@@ -94,3 +94,14 @@
 - [ ] Débloquer la chambre gastrique et vérifier sa présence dans une nouvelle partie.
 - [ ] Vérifier qu’un achat déjà effectué ne peut pas être payé deux fois.
 - [ ] Annuler la confirmation d’une nouvelle partie et vérifier que la partie en cours reste disponible.
+- [ ] Ouvrir le menu Échap et vérifier que le jeu est en pause.
+- [ ] Reprendre le jeu et vérifier que le temps et les animations repartent.
+- [ ] Ouvrir les options depuis Bootstrap et depuis le menu Échap.
+- [ ] Modifier la qualité graphique et vérifier son maintien après redémarrage.
+- [ ] Modifier la limite de FPS et vérifier son maintien après redémarrage.
+- [ ] Changer la résolution dans un build et vérifier son maintien après redémarrage.
+- [ ] Réaffecter les touches de carte, de recentrage, de rotation, de déplacement, de danger et de fin de tour.
+- [ ] Vérifier qu’une touche déjà utilisée est refusée et qu’Échap annule une réaffectation.
+- [ ] Rétablir les touches par défaut et les essayer en AZERTY et QWERTY.
+- [ ] Vérifier que les raccourcis de jeu ne déclenchent aucune action pendant la pause.
+- [ ] Vérifier que Prototype_01 compile sans erreur après ouverture dans Unity.

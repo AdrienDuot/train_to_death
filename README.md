@@ -23,6 +23,10 @@ les deux simulations avec .NET 8, y compris les trajectoires et les virages.
 
 # TRAIN TO DEATH — Prototype 01
 
+## Pause et options
+
+Échap ouvre le menu pause et suspend le jeu. Les options permettent de choisir la qualité, limiter les FPS, changer la résolution et modifier les touches du prototype hexagonal. Les réglages sont enregistrés localement par Unity. Dans l’éditeur, la résolution du jeu dépend de la vue Game. Tester les changements de résolution dans un build.
+
 ## Campagne prototype
 
 Ouvrir la scène `Assets/Scenes/Bootstrap.unity` pour démarrer ou reprendre une partie. Le profil et le journal d’actions sont enregistrés dans `Application.persistentDataPath/train-to-death.json`. Le menu permet de dépenser l’ADN en coque renforcée et chambre gastrique. La distance rapporte de l’ADN en fin de partie et la victoire donne un bonus.

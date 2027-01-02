@@ -50,6 +50,7 @@ namespace Tactical
 
         void Start()
         {
+            if (!GetComponent<OptionsMenu>()) gameObject.AddComponent<OptionsMenu>();
             cam = GetComponent<Camera>();
             cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -400,28 +401,24 @@ namespace Tactical
             if (saveFailed || game==null) return;
             var k = Keyboard.current;
             var mouse = Mouse.current;
-            bool dangerNow=k!=null && (k.leftShiftKey.isPressed || k.rightShiftKey.isPressed);
+            if (OptionsMenu.IsOpen || OptionsMenu.BlockedFrame==Time.frameCount) return;
+            bool dangerNow=OptionsMenu.Held(k,5) ||
+                (PlayerPrefs.GetString("ttd.key.5","") == "" && k!=null && k.rightShiftKey.isPressed);
             if (dangerNow!=showDanger) { showDanger=dangerNow; Highlight(); }
             if (k!=null)
             {
-                // Resolve printable keys against the current OS keyboard layout.
-                var mapKey=k.FindKeyOnCurrentKeyboardLayout("m");
-                var centerKey=k.FindKeyOnCurrentKeyboardLayout("c");
-                var leftKey=k.FindKeyOnCurrentKeyboardLayout("q");
-                var rightKey=k.FindKeyOnCurrentKeyboardLayout("e");
-                if (mapKey!=null && mapKey.wasPressedThisFrame) ToggleMap();
-                if (centerKey!=null && centerKey.wasPressedThisFrame) Recenter();
-                float rotation=(rightKey!=null ? rightKey.ReadValue() : 0)-
-                    (leftKey!=null ? leftKey.ReadValue() : 0);
+                if (OptionsMenu.Pressed(k,0) && game.State==Phase.Planification) ToggleMap();
+                if (OptionsMenu.Pressed(k,1)) Recenter();
+                float rotation=OptionsMenu.Value(k,3)-OptionsMenu.Value(k,2);
                 if (rotation!=0) transform.rotation=Quaternion.Euler(61,transform.eulerAngles.y+rotation*90*Time.deltaTime,0);
-                pan += new Vector3(k.rightArrowKey.ReadValue()-k.leftArrowKey.ReadValue(),0,
-                    k.upArrowKey.ReadValue()-k.downArrowKey.ReadValue())*Time.deltaTime*12;
+                pan += new Vector3(OptionsMenu.Value(k,9)-OptionsMenu.Value(k,8),0,
+                    OptionsMenu.Value(k,6)-OptionsMenu.Value(k,7))*Time.deltaTime*12;
             }
             if (mouse!=null && mouse.scroll.y.ReadValue()!=0)
                 cam.orthographicSize = Mathf.Clamp(cam.orthographicSize-Mathf.Sign(mouse.scroll.y.ReadValue()),4,26);
             Follow();
             if (showMap || game.State!=Phase.Planification || game.PendingRewards>0) return;
-            if (k!=null && k.spaceKey.wasPressedThisFrame) { EndTurn(); return; }
+            if (OptionsMenu.Pressed(k,4)) { EndTurn(); return; }
             if (mouse==null) return;
             Vector2 cursor = mouse.position.ReadValue();
             Hex? next = null;
@@ -564,10 +561,10 @@ namespace Tactical
 
         void OnGUI()
         {
+            if (OptionsMenu.IsOpen) return;
             if (saveFailed)
             {
-                GUI.Box(new Rect(20,20,Screen.width-40,100),"Erreur de sauvegarde ou de reprise. Retourne au menu et conserve le fichier local.
-"+RunStore.Error);
+                GUI.Box(new Rect(20,20,Screen.width-40,100),"Erreur de sauvegarde ou de reprise. Retourne au menu et conserve le fichier local.\n"+RunStore.Error);
                 if (GUI.Button(new Rect(30,130,180,35),"Retour au menu")) SceneManager.LoadScene("Bootstrap");
                 return;
             }
