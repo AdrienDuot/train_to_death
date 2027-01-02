@@ -66,9 +66,4 @@ namespace Tactical
             return element!=null && element!=root;
         }
     }
-    public sealed class UiPanelLifetime : MonoBehaviour
-    {
-        public PanelSettings settings;
-        void OnDestroy() { if (settings!=null) Destroy(settings); }
-    }
 }
