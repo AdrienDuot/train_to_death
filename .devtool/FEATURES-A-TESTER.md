@@ -105,3 +105,6 @@
 - [ ] Rétablir les touches par défaut et les essayer en AZERTY et QWERTY.
 - [ ] Vérifier que les raccourcis de jeu ne déclenchent aucune action pendant la pause.
 - [ ] Vérifier que Prototype_01 compile sans erreur après ouverture dans Unity.
+
+- [ ] Depuis une partie, ouvrir Échap puis revenir au menu principal et reprendre la sauvegarde.
+- [ ] Vérifier que le retour au menu fonctionne pendant une animation et reprend au dernier état sauvegardé.

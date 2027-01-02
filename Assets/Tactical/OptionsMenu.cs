@@ -3,6 +3,7 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.SceneManagement;
 
 namespace Tactical
 {
@@ -102,7 +103,14 @@ namespace Tactical
             {
                 if (GUILayout.Button("Reprendre",GUILayout.Height(42))) Toggle();
                 if (GUILayout.Button("Options",GUILayout.Height(42))) options=true;
-                if (GUILayout.Button("Quitter le jeu",GUILayout.Height(42))) Application.Quit();
+                if (SceneManager.GetActiveScene().name!="Bootstrap" &&
+                    GUILayout.Button("Retour au menu principal",GUILayout.Height(42)))
+                {
+                    Time.timeScale=1;
+                    IsOpen=false;
+                    SceneManager.LoadScene("Bootstrap");
+                    return;
+                }
             }
             else
             {
