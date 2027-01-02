@@ -12,3 +12,5 @@ La disposition prévue conserve les PV et PA individuels de chaque wagon, le pan
 - [Choix de récompense](05-recompenses.png) — proposition visuelle ; les améliorations et leur sélection restent à définir selon les règles du jeu.
 
 - [Éléments d’interface intégrés](06-elements-ui.png) — aperçu des textures de panneaux, boutons, icônes, PV et PA ; les icônes sont des premiers pictogrammes simplifiés. Les fichiers Unity se trouvent dans `Assets/Resources/TacticalUI/` et leur générateur dans `Tools/generate_tactical_ui.py`.
+
+- [Planche générée des panneaux et boutons](Sources%20UI/panneaux-boutons.png) et [planche générée des icônes](Sources%20UI/icones-ameliorations.png) : sources découpées pour le prototype. Les découpes sont reproductibles avec `Tools/decouper_ui_generee.py`.

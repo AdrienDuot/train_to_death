@@ -7,7 +7,8 @@ namespace Tactical
     {
         static GUISkin skin;
         static Texture2D engineIcon, ballistaIcon, gastricIcon, healthTrack, healthFill, actionOn, actionOff;
-        static GUIStyle rowLabel;
+        static GUIStyle rowLabel, iconButtonLabel;
+        static readonly System.Collections.Generic.Dictionary<string, Texture2D> icons = new System.Collections.Generic.Dictionary<string, Texture2D>();
         static readonly Color Bone = new Color(1f, .85f, .70f);
         public static readonly Color Selected = new Color(1f, .72f, .33f);
 
@@ -90,6 +91,37 @@ namespace Tactical
             return clicked;
         }
 
+        static bool IconButton(string label, string iconName)
+        {
+            Rect rect = GUILayoutUtility.GetRect(1, 38, GUILayout.ExpandWidth(true));
+            bool clicked = GUI.Button(rect, GUIContent.none);
+            if (Event.current.type != EventType.Repaint) return clicked;
+            if (!icons.TryGetValue(iconName, out Texture2D icon))
+            {
+                icon = Load("reward_" + iconName);
+                icons[iconName] = icon;
+            }
+            if (icon != null) GUI.DrawTexture(new Rect(rect.x + 5, rect.y + 3, 32, 32), icon, ScaleMode.ScaleToFit);
+            GUI.Label(new Rect(rect.x + 41, rect.y + 2, rect.width - 46, rect.height - 4), label, iconButtonLabel);
+            return clicked;
+        }
+
+        public static bool SkillButton(BallistaSkill skill, int cost)
+        {
+            string icon = skill == BallistaSkill.Trait ? "arrow" : skill == BallistaSkill.Triple ? "triple" :
+                skill == BallistaSkill.Explosif ? "explosion" : skill == BallistaSkill.Crachat ? "acid" : "puddle";
+            return IconButton($"{skill} · {cost} PA", icon);
+        }
+
+        public static bool UpgradeButton(Upgrade upgrade, string label)
+        {
+            string icon = upgrade == Upgrade.Triple ? "triple" : upgrade == Upgrade.Explosif ? "explosion" :
+                upgrade == Upgrade.Flaque ? "puddle" : upgrade == Upgrade.WagonActions ? "tendons" :
+                upgrade == Upgrade.Repair || upgrade == Upgrade.WagonRepair ? "repair" :
+                upgrade == Upgrade.Vitality ? "heart" : "shield";
+            return IconButton(label, icon);
+        }
+
         public static void Apply()
         {
             if (skin == null)
@@ -102,11 +134,13 @@ namespace Tactical
                 var hover = Load("button_hover") ?? Panel(new Color(.29f, .12f, .10f, 1), new Color(1f, .63f, .22f), 8);
                 var active = Load("button_active") ?? Panel(new Color(.38f, .16f, .08f, 1), new Color(1f, .78f, .36f), 8);
                 Configure(skin.box, panel, panel, panel);
+                skin.box.border = new RectOffset(48, 48, 35, 35);
                 skin.box.alignment = TextAnchor.UpperCenter;
                 skin.box.fontStyle = FontStyle.Bold;
                 skin.box.padding = new RectOffset(10, 10, 12, 10);
                 Configure(skin.button, normal, hover, active);
-                skin.button.padding = new RectOffset(8, 8, 4, 4);
+                skin.button.border = new RectOffset(50, 50, 18, 18);
+                skin.button.padding = new RectOffset(12, 12, 4, 4);
                 skin.button.margin = new RectOffset(2, 2, 3, 3);
                 skin.button.wordWrap = true;
                 skin.label.normal.textColor = Bone;
@@ -114,6 +148,7 @@ namespace Tactical
                 skin.label.richText = true;
                 rowLabel = new GUIStyle(skin.label) { fontSize = 11, wordWrap = false,
                     alignment = TextAnchor.MiddleLeft, padding = new RectOffset(0, 0, 0, 0) };
+                iconButtonLabel = new GUIStyle(rowLabel) { wordWrap = true };
                 engineIcon = Load("icon_engine");
                 ballistaIcon = Load("icon_ballista");
                 gastricIcon = Load("icon_gastric");

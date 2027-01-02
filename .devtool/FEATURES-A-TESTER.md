@@ -119,3 +119,7 @@
 - [ ] Dépenser puis récupérer des PA : vérifier le nombre et les symboles allumés pour chaque wagon.
 - [ ] Avec cinq wagons et une récompense en attente, faire défiler le panneau et vérifier que toutes les commandes restent accessibles.
 - [ ] Vérifier les panneaux et boutons graphiques dans le menu principal, les options et la pause.
+
+- [ ] Vérifier les nouveaux fonds et boutons générés dans le menu principal, la pause et les options à différentes résolutions.
+- [ ] Vérifier les icônes des compétences de baliste et de chambre gastrique, puis les utiliser normalement.
+- [ ] Vérifier les icônes et la sélection des récompenses de locomotive et de wagon, y compris les choix indisponibles.

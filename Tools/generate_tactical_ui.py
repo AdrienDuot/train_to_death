@@ -32,10 +32,7 @@ def panel(name, fill, edge, inner):
     line(d,[(11,3),(53,3),(61,11)],inner,1)
     line(d,[(3,53),(11,61),(53,61)],inner,1)
     save(im,name)
-panel('panel', '#24101bea','#74444a', '#4d2b31')
-panel('button', '#30151ceF','#8b5d54', '#543039')
-panel('button_hover', '#482019fa','#ffac3f', '#c27432')
-panel('button_active', '#60301afF','#ffd27a', '#ff9c31')
+# Panels and buttons now come from the generated sheets; see decouper_ui_generee.py.
 
 # Icon silhouettes are deliberately simple and legible at HUD size.
 def icon(name, kind):

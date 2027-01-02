@@ -642,7 +642,7 @@ namespace Tactical
                 {
                     if (!game.Supports(selected,option)) continue;
                     GUI.backgroundColor = skill==option ? TacticalUI.Selected : Color.white;
-                    if (GUILayout.Button($"{option} · {game.Cost(option)} PA")) { skill=option; Highlight(); }
+                    if (TacticalUI.SkillButton(option,game.Cost(option))) { skill=option; Highlight(); }
                 }
                 GUI.backgroundColor = Color.white;
             }
@@ -670,7 +670,7 @@ namespace Tactical
                         offer==Upgrade.Explosif ? "Apprendre trait explosif" : "Apprendre flaque corrosive";
                     GUI.enabled=!wagon || selected>0 && (!newSkill || game.CanReceive(selected,offer)) &&
                         (offer!=Upgrade.WagonRepair || game.Hp[selected]<game.MaximumHealth[selected]);
-                    if (GUILayout.Button(label) && game.ChooseUpgrade(i,selected))
+                    if (TacticalUI.UpgradeButton(offer,label) && game.ChooseUpgrade(i,selected))
                     {
                         Record("reward",selected,value:i);
                         Sync(); Highlight();
