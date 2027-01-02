@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+ <ui:VisualElement name="hud-root" class="root">
+  <ui:VisualElement name="top" class="hud-top"><ui:Label text="TRAIN TO DEATH" class="hud-heading"/><ui:Label name="status" class="status"/><ui:ScrollView name="units" mode="Vertical" /></ui:VisualElement>
+  <ui:VisualElement class="tools"><ui:Button name="map" text="Carte · M" class="button"/><ui:Button name="recenter" text="Recentrer · C" class="button"/><ui:Button name="quit" text="Sauver et quitter" class="button"/></ui:VisualElement>
+  <ui:VisualElement class="hud-bottom"><ui:VisualElement name="skills-panel" class="skills-panel"><ui:Label name="skill-heading" text="COMPÉTENCES"/><ui:VisualElement name="skills" class="skills"/><ui:Button name="level" class="button"/></ui:VisualElement><ui:Button name="end-turn" text="FIN DU TOUR  »" class="button turn"/></ui:VisualElement>
+  <ui:Label name="result" class="message"/>
+  <ui:VisualElement name="reward-overlay" class="modal-overlay"><ui:VisualElement class="panel"><ui:Label text="MUTATION DISPONIBLE" class="heading"/><ui:Label text="Choisis une amélioration" class="center"/><ui:VisualElement name="cards" class="cards"/><ui:Label name="reward-instruction" class="center"/><ui:VisualElement name="reward-wagons" class="wagons"/><ui:Button name="reward-confirm" text="CONFIRMER L’AMÉLIORATION" class="button"/></ui:VisualElement></ui:VisualElement>
+  <ui:VisualElement name="map-overlay" class="modal-overlay"><ui:VisualElement class="panel" style="height: 80%;"><ui:Label text="CARTE FERROVIAIRE" class="heading"/><ui:VisualElement name="map-area" class="map-area"/><ui:Label text="Rouge : locomotive  ·  Cyan : wagons  ·  Violet : nid  ·  Jaune : aiguillage" class="center"/><ui:Button name="map-close" text="Fermer · M" class="button"/></ui:VisualElement></ui:VisualElement>
+  <ui:VisualElement name="error-overlay" class="modal-overlay"><ui:VisualElement class="panel"><ui:Label name="error-message"/><ui:Button name="error-back" text="Retour au menu" class="button"/></ui:VisualElement></ui:VisualElement>
+ </ui:VisualElement>
+</ui:UXML>

@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 namespace Tactical.Square
 {
-    public class SquareDefense : MonoBehaviour
+    public partial class SquareDefense : MonoBehaviour
     {
         public Rules settings = new Rules();
         public GameObject engine, wagon, ballista, monster;
@@ -38,6 +38,7 @@ namespace Tactical.Square
 
         void Start()
         {
+            InitializeSquareHud();
             cam = GetComponent<Camera>();
             cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -223,6 +224,7 @@ namespace Tactical.Square
         // Rotate the six deck plates with the car.
         void LateUpdate()
         {
+            RefreshSquareHud();
             for (int i=0; i<3; i++)
             {
                 decks[i].SetPositionAndRotation(cars[i].position,cars[i].rotation);
@@ -251,7 +253,7 @@ namespace Tactical.Square
                 pan += new Vector3(k.rightArrowKey.ReadValue()-k.leftArrowKey.ReadValue(),0,
                     k.upArrowKey.ReadValue()-k.downArrowKey.ReadValue())*Time.deltaTime*12;
             }
-            if (mouse!=null && mouse.scroll.y.ReadValue()!=0)
+            if (mouse!=null && mouse.scroll.y.ReadValue()!=0 && !UiRuntime.PointerOverUI(squareHud,mouse.position.ReadValue()))
                 cam.orthographicSize = Mathf.Clamp(cam.orthographicSize-Mathf.Sign(mouse.scroll.y.ReadValue()),4,26);
             Follow();
             if (game.State!=Phase.Planification) return;
@@ -259,7 +261,7 @@ namespace Tactical.Square
             if (mouse==null) return;
             Vector2 cursor = mouse.position.ReadValue();
             Cell? next = null;
-            if (cursor.x>240*Scale || Screen.height-cursor.y>365*Scale)
+            if (!UiRuntime.PointerOverUI(squareHud,cursor))
             {
                 var ray = cam.ScreenPointToRay(cursor);
                 if (new Plane(Vector3.up,0).Raycast(ray,out float t))
@@ -337,42 +339,5 @@ namespace Tactical.Square
             Highlight();
         }
 
-        void OnGUI()
-        {
-            if (game==null) return;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(Scale,Scale,1));
-            GUI.color = new Color(.04f,.07f,.11f,.94f);
-            GUI.DrawTexture(new Rect(10,10,224,350),Texture2D.whiteTexture);
-            GUI.color = Color.white;
-            GUI.backgroundColor = Color.white;
-            GUILayout.BeginArea(new Rect(23,20,198,334));
-            GUILayout.Label("<b>TRAIN TO DEATH · 02</b>");
-            GUILayout.Label($"Tour {game.Turn}    /    {game.State}");
-            GUILayout.Label($"Parcours   {game.Head-Battle.StartIndex} / {game.Track.Count-1-Battle.StartIndex}     •     {game.Enemies.Count} monstres");
-            GUILayout.Space(6);
-            GUILayout.Label($"Locomotive     {game.Hp[0]} PV");
-            GUI.enabled = game.State==Phase.Planification;
-            for (int i=1; i<=2; i++)
-            {
-                string status = game.Hp[i]==0 ? "Épave" : !game.Aim[i].HasValue ? "Passe" : "Tir "+game.Aim[i];
-                GUI.backgroundColor = selected==i ? Color.cyan : Color.white;
-                if (GUILayout.Button($"B{i}     {game.Hp[i]} PV      {status}",GUILayout.Height(27)) && game.Hp[i]>0)
-                { selected=i; Highlight(); }
-            }
-            GUI.backgroundColor = Color.white;
-            GUI.enabled = selected!=0 && game.State==Phase.Planification;
-            if (GUILayout.Button("Passer le tir  ·  clic droit")) Pass();
-            GUI.enabled = game.State==Phase.Planification;
-            GUI.backgroundColor = new Color(1,.67f,.21f);
-            if (GUILayout.Button("Terminer le tour  ·  Espace",GUILayout.Height(32))) EndTurn();
-            GUI.enabled = true;
-            GUI.backgroundColor = Color.white;
-            if (GUILayout.Button("Recommencer")) Restart();
-            GUILayout.Label("Flèches · Molette · C recentre");
-            GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Vise dans le disque bleu");
-            GUILayout.EndArea();
-            if (game.State==Phase.Victoire || game.State==Phase.Défaite)
-                GUI.Box(new Rect(Screen.width/Scale/2-90,40,180,56),$"<size=26>{game.State}</size>");
-        }
     }
 }

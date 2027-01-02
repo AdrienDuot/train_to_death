@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace Tactical
 {
@@ -20,8 +21,9 @@ namespace Tactical
         int rebinding=-1;
         int captureAfter;
         string message;
-        Vector2 scroll;
         Resolution[] resolutions;
+        VisualElement root;
+        readonly Button[] keyButtons = new Button[Actions.Length];
 
         public static KeyControl Control(Keyboard keyboard, int action)
         {
@@ -48,6 +50,28 @@ namespace Tactical
             if (width>0 && height>0) Screen.SetResolution(width,height,Screen.fullScreenMode);
             resolutions=Screen.resolutions.GroupBy(r=>new {r.width,r.height}).Select(g=>g.First())
                 .OrderBy(r=>r.width).ThenBy(r=>r.height).ToArray();
+            root=UiRuntime.Create(transform,"Options",10);
+            if (root==null) return;
+            root.Q<Button>("resume").clicked+=Toggle;
+            root.Q<Button>("open-options").clicked+=()=>{ options=true; Refresh(); };
+            root.Q<Button>("main-menu").clicked+=()=> { Time.timeScale=1; IsOpen=false; SceneManager.LoadScene("Bootstrap"); };
+            root.Q<Button>("back").clicked+=()=>{ options=false; rebinding=-1; Refresh(); };
+            root.Q<Button>("quality").clicked+=ChangeQuality;
+            root.Q<Button>("fps").clicked+=ChangeFps;
+            root.Q<Button>("resolution").clicked+=ChangeResolution;
+            root.Q<Button>("reset").clicked+=()=> {
+                for (int i=0;i<Actions.Length;i++) PlayerPrefs.DeleteKey("ttd.key."+i);
+                PlayerPrefs.Save(); rebinding=-1; message=null; Refresh(); };
+            for (int i=0;i<Actions.Length;i++)
+            {
+                int action=i;
+                var item=UiRuntime.Template("Action");
+                var button=item.Q<Button>("button");
+                button.clicked+=()=>{ rebinding=action; captureAfter=Time.frameCount; message=null; Refresh(); };
+                root.Q("bindings").Add(item);
+                keyButtons[i]=button;
+            }
+            Refresh();
         }
 
         void OnDestroy()
@@ -66,6 +90,7 @@ namespace Tactical
                 else if (options) options=false;
                 else Toggle();
                 BlockedFrame=Time.frameCount;
+                Refresh();
                 return;
             }
             if (!IsOpen || rebinding<0 || Time.frameCount<=captureAfter) return;
@@ -80,6 +105,7 @@ namespace Tactical
                 rebinding=-1;
                 break;
             }
+            Refresh();
         }
 
         public void Toggle()
@@ -89,88 +115,52 @@ namespace Tactical
             rebinding=-1;
             Time.timeScale=IsOpen ? 0 : 1;
             BlockedFrame=Time.frameCount;
+            Refresh();
         }
 
-        void OnGUI()
+        void Refresh()
         {
-            if (!IsOpen) return;
-            TacticalUI.Apply();
-            GUI.matrix=Matrix4x4.identity;
-            float scale=Mathf.Min(Screen.width/800f,Screen.height/740f);
-            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
-            GUI.Box(new Rect(150,25,500,690),options ? "OPTIONS" : "PAUSE");
-            GUILayout.BeginArea(new Rect(180,60,440,620));
-            if (!options)
+            if (root==null) return;
+            UiRuntime.Show(root.Q("overlay"),IsOpen);
+            UiRuntime.Show(root.Q("pause"),!options);
+            UiRuntime.Show(root.Q("settings"),options);
+            root.Q<Label>("heading").text=options ? "OPTIONS" : "PAUSE";
+            UiRuntime.Show(root.Q<Button>("main-menu"),SceneManager.GetActiveScene().name!="Bootstrap");
+            var names=QualitySettings.names;
+            int quality=Mathf.Clamp(PlayerPrefs.GetInt("ttd.quality",QualitySettings.GetQualityLevel()),0,names.Length-1);
+            root.Q<Button>("quality").text="Qualité : "+names[quality];
+            int fps=PlayerPrefs.GetInt("ttd.fps",-1);
+            root.Q<Button>("fps").text="FPS maximum : "+(fps<0 ? "Illimité" : fps.ToString());
+            root.Q<Button>("resolution").text=$"Résolution : {Screen.width} × {Screen.height}";
+            for (int i=0;i<Actions.Length;i++)
             {
-                if (GUILayout.Button("Reprendre",GUILayout.Height(42))) Toggle();
-                if (GUILayout.Button("Options",GUILayout.Height(42))) options=true;
-                if (SceneManager.GetActiveScene().name!="Bootstrap" &&
-                    GUILayout.Button("Retour au menu principal",GUILayout.Height(42)))
-                {
-                    Time.timeScale=1;
-                    IsOpen=false;
-                    SceneManager.LoadScene("Bootstrap");
-                    return;
-                }
+                var key=Control(Keyboard.current,i);
+                keyButtons[i].text=Actions[i]+" : "+(rebinding==i ? "Appuyer sur une touche…" : key?.displayName ?? "Non disponible");
             }
-            else
-            {
-                scroll=GUILayout.BeginScrollView(scroll,GUILayout.Height(540));
-                GUILayout.Label("Graphismes");
-                var names=QualitySettings.names;
-                int quality=Mathf.Clamp(PlayerPrefs.GetInt("ttd.quality",QualitySettings.GetQualityLevel()),0,names.Length-1);
-                if (GUILayout.Button("Qualité : "+names[quality]))
-                {
-                    quality=(quality+1)%names.Length;
-                    PlayerPrefs.SetInt("ttd.quality",quality);
-                    QualitySettings.SetQualityLevel(quality,true);
-                    QualitySettings.vSyncCount=0;
-                    PlayerPrefs.Save();
-                }
-                int fps=PlayerPrefs.GetInt("ttd.fps",-1);
-                if (GUILayout.Button("FPS maximum : "+(fps<0 ? "Illimité" : fps.ToString())))
-                {
-                    int index=Array.IndexOf(FrameRates,fps);
-                    fps=FrameRates[(index+1)%FrameRates.Length];
-                    Application.targetFrameRate=fps;
-                    QualitySettings.vSyncCount=0;
-                    PlayerPrefs.SetInt("ttd.fps",fps);
-                    PlayerPrefs.Save();
-                }
-                if (GUILayout.Button($"Résolution : {Screen.width} × {Screen.height}") && resolutions.Length>0)
-                {
-                    int index=Array.FindIndex(resolutions,r=>r.width==Screen.width && r.height==Screen.height);
-                    var next=resolutions[(index+1)%resolutions.Length];
-                    Screen.SetResolution(next.width,next.height,Screen.fullScreenMode);
-                    PlayerPrefs.SetInt("ttd.width",next.width);
-                    PlayerPrefs.SetInt("ttd.height",next.height);
-                    PlayerPrefs.Save();
-                }
-                GUILayout.Space(8);
-                GUILayout.Label("Touches · cliquer puis appuyer sur une touche · Échap annule");
-                for (int i=0;i<Actions.Length;i++)
-                {
-                    var key=Control(Keyboard.current,i);
-                    string label=rebinding==i ? "Appuyer sur une touche…" : key?.displayName ?? "Non disponible";
-                    if (GUILayout.Button(Actions[i]+" : "+label))
-                    {
-                        rebinding=i;
-                        captureAfter=Time.frameCount;
-                        message=null;
-                    }
-                }
-                if (!string.IsNullOrEmpty(message)) GUILayout.Label(message);
-                if (GUILayout.Button("Rétablir les touches par défaut"))
-                {
-                    for (int i=0;i<Actions.Length;i++) PlayerPrefs.DeleteKey("ttd.key."+i);
-                    PlayerPrefs.Save();
-                    rebinding=-1;
-                    message=null;
-                }
-                GUILayout.EndScrollView();
-                if (GUILayout.Button("Retour")) { options=false; rebinding=-1; }
-            }
-            GUILayout.EndArea();
+            root.Q<Label>("message").text=message ?? "";
+        }
+        void ChangeQuality()
+        {
+            int count=QualitySettings.names.Length;
+            int quality=(Mathf.Clamp(PlayerPrefs.GetInt("ttd.quality",QualitySettings.GetQualityLevel()),0,count-1)+1)%count;
+            PlayerPrefs.SetInt("ttd.quality",quality);
+            QualitySettings.SetQualityLevel(quality,true); QualitySettings.vSyncCount=0; PlayerPrefs.Save(); Refresh();
+        }
+        void ChangeFps()
+        {
+            int index=Array.IndexOf(FrameRates,PlayerPrefs.GetInt("ttd.fps",-1));
+            int fps=FrameRates[(index+1)%FrameRates.Length];
+            Application.targetFrameRate=fps; QualitySettings.vSyncCount=0;
+            PlayerPrefs.SetInt("ttd.fps",fps); PlayerPrefs.Save(); Refresh();
+        }
+        void ChangeResolution()
+        {
+            if (resolutions.Length==0) return;
+            int index=Array.FindIndex(resolutions,r=>r.width==Screen.width && r.height==Screen.height);
+            var next=resolutions[(index+1)%resolutions.Length];
+            Screen.SetResolution(next.width,next.height,Screen.fullScreenMode);
+            PlayerPrefs.SetInt("ttd.width",next.width); PlayerPrefs.SetInt("ttd.height",next.height);
+            PlayerPrefs.Save(); Refresh();
         }
     }
 }

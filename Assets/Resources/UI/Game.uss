@@ -1,0 +1,40 @@
+.root { position: absolute; left: 0; right: 0; top: 0; bottom: 0; color: rgb(250, 220, 185); font-size: 15px; }
+.hud-top { position: absolute; top: 10px; left: 12px; width: 400px; max-height: 52%; }
+.hud-heading { font-size: 20px; -unity-font-style: bold; background-color: rgba(38, 18, 27, 0.94); padding: 8px; }
+.status { background-color: rgba(38, 18, 27, 0.9); padding: 4px 8px; font-size: 12px; }
+.row { height: 47px; flex-direction: row; align-items: center; background-color: rgba(38, 18, 27, 0.94); border-width: 1px; border-color: rgb(108, 69, 64); margin-top: 3px; padding: 3px; }
+.row.selected, .skill.selected, .reward-card.selected { border-color: rgb(255, 176, 58); border-width: 2px; }
+.row-icon { width: 42px; height: 40px; -unity-background-scale-mode: scale-to-fit; }
+.row-name { width: 125px; -unity-font-style: bold; font-size: 13px; }
+.row-health { width: 120px; }
+.health-track { height: 8px; background-color: rgb(55, 36, 31); border-width: 1px; border-color: rgb(133, 97, 74); }
+.health-fill { height: 100%; background-color: rgb(124, 197, 63); }
+.row-pa { flex-grow: 1; font-size: 12px; padding-left: 8px; }
+.hud-bottom { position: absolute; left: 12px; bottom: 12px; flex-direction: row; align-items: flex-end; }
+.skills-panel { min-width: 300px; max-width: 600px; background-color: rgba(38, 18, 27, 0.96); padding: 8px; border-width: 1px; border-color: rgb(141, 94, 78); }
+.skills { flex-direction: row; flex-wrap: wrap; }
+.skill { width: 105px; height: 75px; align-items: center; justify-content: center; background-color: rgb(43, 22, 28); border-width: 1px; border-color: rgb(125, 86, 77); margin: 3px; }
+.skill-icon { width: 43px; height: 38px; -unity-background-scale-mode: scale-to-fit; }
+.skill-name { font-size: 11px; -unity-text-align: middle-center; white-space: normal; }
+.button { color: rgb(250, 220, 185); background-image: resource("Art/TacticalUI/button"); -unity-slice-left: 50; -unity-slice-right: 50; -unity-slice-top: 18; -unity-slice-bottom: 18; border-width: 0; background-color: rgba(255,255,255,0); min-height: 38px; padding: 6px 18px; margin: 4px; -unity-text-align: middle-center; white-space: normal; }
+.button:hover { background-image: resource("Art/TacticalUI/button_hover"); }
+.button:disabled { opacity: 0.4; }
+.turn { width: 175px; height: 52px; -unity-font-style: bold; }
+.tools { position: absolute; right: 12px; top: 12px; flex-direction: row; }
+.tools .button { min-width: 95px; }
+.modal-overlay { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(0,0,0,0.72); align-items: center; justify-content: center; }
+.panel { background-image: resource("Art/TacticalUI/panel"); -unity-slice-left: 48; -unity-slice-right: 48; -unity-slice-top: 35; -unity-slice-bottom: 35; background-color: rgba(0,0,0,0); padding: 38px; width: 720px; max-width: 95%; max-height: 94%; }
+.heading { font-size: 28px; -unity-font-style: bold; -unity-text-align: middle-center; margin-bottom: 16px; }
+.section { font-size: 18px; -unity-font-style: bold; margin-top: 12px; }
+.center { -unity-text-align: middle-center; }
+.cards { flex-direction: row; justify-content: center; flex-shrink: 1; }
+.reward-card { flex-grow: 1; width: 180px; height: 250px; margin: 6px; align-items: center; justify-content: center; background-image: resource("Art/TacticalUI/reward_card"); -unity-background-scale-mode: stretch-to-fill; background-color: rgba(0,0,0,0); border-width: 2px; border-color: rgba(0,0,0,0); padding: 12px; }
+.reward-icon { width: 95px; height: 95px; -unity-background-scale-mode: scale-to-fit; }
+.reward-title { font-size: 16px; -unity-font-style: bold; -unity-text-align: middle-center; white-space: normal; }
+.reward-detail { font-size: 12px; -unity-text-align: middle-center; white-space: normal; }
+.wagons { flex-direction: row; justify-content: center; flex-wrap: wrap; }
+.map-area { flex-grow: 1; position: relative; min-height: 200px; }
+.map-cell { position: absolute; }
+.message { position: absolute; top: 12px; left: 40%; font-size: 24px; }
+
+.button.selected { border-width: 2px; border-color: rgb(255, 176, 58); }

@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 namespace Tactical
 {
-    public class Defense : MonoBehaviour
+    public partial class Defense : MonoBehaviour
     {
         public Rules settings = new Rules();
         public GameObject engine, wagon, ballista, monster;
@@ -51,6 +51,7 @@ namespace Tactical
         void Start()
         {
             if (!GetComponent<OptionsMenu>()) gameObject.AddComponent<OptionsMenu>();
+            InitializeHud();
             cam = GetComponent<Camera>();
             cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -361,6 +362,7 @@ namespace Tactical
 
         void LateUpdate()
         {
+            RefreshHud();
             if (saveFailed || game==null) return;
             for (int i=0; i<game.CarCount; i++)
             {
@@ -402,7 +404,7 @@ namespace Tactical
             var k = Keyboard.current;
             var mouse = Mouse.current;
             if (OptionsMenu.IsOpen || OptionsMenu.BlockedFrame==Time.frameCount) return;
-            // Apply confirmed rewards before the next IMGUI layout pass.
+            // Apply a confirmed reward before processing the next action.
             if (queuedReward>=0)
             {
                 int choice=queuedReward;
@@ -435,7 +437,7 @@ namespace Tactical
             if (mouse!=null && mouse.scroll.y.ReadValue()!=0)
             {
                 Vector2 pointer=mouse.position.ReadValue();
-                bool overHud=!showMap && pointer.x<=240*Scale && Screen.height-pointer.y<=715*Scale;
+                bool overHud=UiRuntime.PointerOverUI(hudRoot,pointer);
                 if (!overHud)
                     cam.orthographicSize = Mathf.Clamp(cam.orthographicSize-Mathf.Sign(mouse.scroll.y.ReadValue()),4,26);
             }
@@ -445,7 +447,7 @@ namespace Tactical
             if (mouse==null) return;
             Vector2 cursor = mouse.position.ReadValue();
             Hex? next = null;
-            if (cursor.x>240*Scale || Screen.height-cursor.y>715*Scale)
+            if (!UiRuntime.PointerOverUI(hudRoot,cursor))
             {
                 var ray = cam.ScreenPointToRay(cursor);
                 if (new Plane(Vector3.up,0).Raycast(ray,out float t))
@@ -544,45 +546,6 @@ namespace Tactical
             Highlight();
         }
 
-        void DrawMap()
-        {
-            GUI.matrix=Matrix4x4.identity;
-            GUI.color=new Color(.03f,.05f,.08f,.97f);
-            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
-            GUI.color=Color.white;
-            GUI.Label(new Rect(20,15,500,30),"CARTE FERROVIAIRE     ·     M pour fermer");
-            if (GUI.Button(new Rect(Screen.width-145,12,125,32),"Fermer")) ToggleMap();
-            float cell=Mathf.Min((Screen.width-80f)/settings.width,(Screen.height-90f)/settings.height);
-            float left=(Screen.width-settings.width*cell)/2;
-            float top=(Screen.height-settings.height*cell)/2;
-            void Mark(Hex h, Color color, float inset)
-            {
-                GUI.color=color;
-                GUI.DrawTexture(new Rect(left+h.Q*cell+inset,top+(settings.height-1-h.Row)*cell+inset,
-                    cell-2*inset,cell-2*inset),Texture2D.whiteTexture);
-            }
-            foreach (Hex h in tiles.Keys)
-            {
-                if (game.Explored(h)) Mark(h,new Color(.18f,.22f,.25f),cell*.12f);
-                if (game.IsRail(h)) Mark(h,new Color(.65f,.69f,.71f),cell*.28f);
-                if (game.Nests.ContainsKey(h) && game.Explored(h)) Mark(h,new Color(.7f,.25f,.85f),cell*.23f);
-            }
-            if (game.HasSwitch)
-            {
-                Mark(game.AlternateBranch,game.RouteObjectiveComplete ? Color.green : new Color(1f,.65f,.1f),cell*.16f);
-                if (!game.SwitchLocked) Mark(game.BranchStart,Color.yellow,cell*.18f);
-            }
-            for (int i=0;i<game.CarCount;i++)
-            {
-                Mark(game.Car(i),i==0 ? Color.red : Color.cyan,cell*.1f);
-                Mark(game.Rear(i),i==0 ? Color.red : Color.cyan,cell*.1f);
-            }
-            GUI.color=Color.white;
-            GUI.Label(new Rect(20,Screen.height-35,Screen.width-40,25),
-                "Rouge : locomotive   ·   Cyan : wagons   ·   Violet : nid   ·   Jaune : aiguillage   ·   Orange : objectif");
-        }
-
-        Vector2 hudScroll;
         int rewardChoice = -1;
         int rewardCar;
         int queuedReward = -1;
@@ -629,166 +592,5 @@ namespace Tactical
             }
         }
 
-        void DrawRewards()
-        {
-            float width=Mathf.Min(800,Screen.width/Scale-30);
-            float height=590;
-            float x=(Screen.width/Scale-width)/2;
-            float y=(Screen.height/Scale-height)/2;
-            Color previousColor=GUI.color;
-            GUI.color=new Color(0,0,0,.70f);
-            GUI.DrawTexture(new Rect(0,0,Screen.width/Scale,Screen.height/Scale),Texture2D.whiteTexture);
-            GUI.color=previousColor;
-            GUI.Box(new Rect(x,y,width,height),"MUTATION DISPONIBLE");
-            GUI.Label(new Rect(x+30,y+45,width-60,25),"Choisis une amélioration, puis confirme ton choix.");
-            float gap=12;
-            float cardWidth=(width-60-2*gap)/3;
-            for (int i=0; i<game.Offers.Count; i++)
-            {
-                var offer=game.Offers[i];
-                var rect=new Rect(x+30+i*(cardWidth+gap),y+78,cardWidth,260);
-                if (TacticalUI.RewardCard(rect,offer,RewardTitle(offer),RewardDetail(offer),rewardChoice==i))
-                {
-                    rewardChoice=i;
-                    rewardCar=selected>0 && selected<game.CarCount ? selected : 0;
-                }
-            }
-            bool chosen=rewardChoice>=0 && rewardChoice<game.Offers.Count;
-            if (chosen && RewardNeedsWagon(game.Offers[rewardChoice]))
-            {
-                GUI.Label(new Rect(x+30,y+355,width-60,24),"Choisis le wagon à améliorer :");
-                float wagonWidth=(width-60-Mathf.Max(0,game.CarCount-2)*6)/Mathf.Max(1,game.CarCount-1);
-                for (int car=1; car<game.CarCount; car++)
-                {
-                    bool compatible=CanApplyReward(game.Offers[rewardChoice],car);
-                    GUI.enabled=compatible;
-                    GUI.backgroundColor=rewardCar==car ? TacticalUI.Selected : Color.white;
-                    string name=game.IsGastric(car) ? $"Gastrique {car}" : $"Baliste {car}";
-                    if (GUI.Button(new Rect(x+30+(car-1)*(wagonWidth+6),y+385,wagonWidth,42),name)) rewardCar=car;
-                }
-                GUI.enabled=true;
-                GUI.backgroundColor=Color.white;
-                if (!CanApplyReward(game.Offers[rewardChoice],rewardCar))
-                    GUI.Label(new Rect(x+30,y+435,width-60,38),"Sélectionne un wagon compatible et pouvant recevoir cette amélioration.");
-            }
-            else if (chosen)
-                GUI.Label(new Rect(x+30,y+370,width-60,40),"Cette amélioration s'applique à la locomotive.");
-            GUI.enabled=chosen && CanApplyReward(game.Offers[rewardChoice],rewardCar);
-            if (GUI.Button(new Rect(x+width/2-150,y+520,300,46),"CONFIRMER L'AMÉLIORATION"))
-            {
-                queuedReward=rewardChoice;
-                queuedRewardCar=RewardNeedsWagon(game.Offers[rewardChoice]) ? rewardCar : 0;
-            }
-            GUI.enabled=true;
-        }
-
-        void OnGUI()
-        {
-            if (OptionsMenu.IsOpen) return;
-            TacticalUI.Apply();
-            if (saveFailed)
-            {
-                GUI.Box(new Rect(20,20,Screen.width-40,100),"Erreur de sauvegarde ou de reprise. Retourne au menu et conserve le fichier local.\n"+RunStore.Error);
-                if (GUI.Button(new Rect(30,130,180,35),"Retour au menu")) SceneManager.LoadScene("Bootstrap");
-                return;
-            }
-            if (game==null) return;
-            if (showMap)
-            {
-                DrawMap();
-                return;
-            }
-            GUI.matrix = Matrix4x4.Scale(new Vector3(Scale,Scale,1));
-            if (game.PendingRewards>0 && game.State==Phase.Planification)
-            {
-                DrawRewards();
-                return;
-            }
-            rewardChoice=-1;
-            GUI.Box(new Rect(10,10,224,700), GUIContent.none);
-            GUI.backgroundColor = Color.white;
-            GUILayout.BeginArea(new Rect(23,20,198,684));
-            hudScroll = GUILayout.BeginScrollView(hudScroll);
-            GUILayout.Label("<b>TRAIN TO DEATH</b>");
-            GUILayout.Label($"Tour {game.Turn}    /    {game.State}");
-            GUILayout.Label($"Parcours   {game.Head-game.DepartureIndex} / {game.Track.Count-1-game.DepartureIndex}     •     {game.Enemies.Count} monstres");
-            GUILayout.Space(6);
-            if (TacticalUI.UnitRow("LOCOMOTIVE", game.Hp[0], game.MaximumHealth[0], 0, 0, locomotiveSelected, true, false))
-            { selected=0; locomotiveSelected=true; Highlight(); }
-            GUI.backgroundColor=Color.white;
-            if (game.InitialNests>0)
-                GUILayout.Label($"Objectif nids : {game.DestroyedNests}/{game.InitialNests} " +
-                    (game.NestObjectiveComplete ? "✓" : $"+{settings.objectiveReward} biomasse"));
-            if (game.HasSwitch)
-                GUILayout.Label(game.RouteObjectiveComplete ? "Voie alternative : objectif atteint" :
-                    $"Voie alternative : +{settings.objectiveReward} biomasse");
-            if (game.HasSwitch)
-                GUILayout.Label(game.SwitchLocked ? "Aiguillage verrouillé" :
-                    game.AlternateSelected ? "Aiguillage : voie alternative" : "Aiguillage : voie initiale");
-            if (hover.HasValue && game.Visible(hover.Value) && game.Nests.TryGetValue(hover.Value,out int nestHealth))
-                GUILayout.Label($"Nid survolé : {nestHealth} PV");
-            if (hover.HasValue && game.Visible(hover.Value) && game.Obstacles.TryGetValue(hover.Value,out int obstacleHealth))
-                GUILayout.Label($"Os fissuré : {obstacleHealth} PV");
-            if (hover.HasValue && game.Visible(hover.Value) && game.Corpses.TryGetValue(hover.Value,out var remains))
-                GUILayout.Label($"Dépouilles : {remains.Count}");
-            GUILayout.Label($"Niveau {game.Level}   XP {game.Experience}/{game.Level*5}");
-            GUILayout.Label($"Biomasse {game.Biomass}");
-            if (locomotiveSelected)
-            {
-                GUI.enabled = game.State==Phase.Planification && game.UltimateCharge>=5 && !game.UltimateUsed;
-                if (GUILayout.Button($"Onde de choc · {game.UltimateCharge}/5"))
-                {
-                    if (game.UseUltimate()) Record("ultimate");
-                    Sync(); Highlight();
-                    if (!game.CanAct) EndTurn();
-                }
-            }
-            GUI.enabled = game.State==Phase.Planification;
-            for (int i=1; i<game.CarCount; i++)
-            {
-                bool gastric = game.IsGastric(i);
-                string title = gastric ? $"GASTRIQUE {i}" : $"BALISTE {i}";
-                if (TacticalUI.UnitRow(title, game.Hp[i], game.MaximumHealth[i], game.ActionPoints[i],
-                    game.MaximumActions[i], selected==i, false, gastric) && game.Hp[i]>0)
-                { selected=i; locomotiveSelected=false; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; Highlight(); }
-            }
-            GUI.backgroundColor = Color.white;
-            GUI.enabled = selected!=0 && game.State==Phase.Planification;
-            if (selected!=0)
-            {
-                GUI.enabled=game.PendingRewards==0 && game.Biomass>=game.WagonLevelCost(selected);
-                if (GUILayout.Button($"Niveau wagon {game.WagonLevels[selected]} · {game.WagonLevelCost(selected)} biomasse"))
-                    if (game.UpgradeWagon(selected)) Record("wagon",selected);
-                GUI.enabled=game.State==Phase.Planification && game.PendingRewards==0;
-                foreach (BallistaSkill option in System.Enum.GetValues(typeof(BallistaSkill)))
-                {
-                    if (!game.Supports(selected,option)) continue;
-                    GUI.backgroundColor = skill==option ? TacticalUI.Selected : Color.white;
-                    if (TacticalUI.SkillButton(option,game.Cost(option))) { skill=option; Highlight(); }
-                }
-                GUI.backgroundColor = Color.white;
-            }
-            if (GUILayout.Button("Désélectionner · clic droit")) Pass();
-            GUI.enabled = game.State==Phase.Planification && game.PendingRewards==0;
-            GUI.backgroundColor = new Color(1,.67f,.21f);
-            if (GUILayout.Button("Terminer le tour  ·  Espace",GUILayout.Height(32))) EndTurn();
-            GUI.enabled = true;
-            GUI.backgroundColor = Color.white;
-            if (GUILayout.Button("Carte · M")) ToggleMap();
-            if (GUILayout.Button("Recentrer · C")) Recenter();
-            if (managedRun)
-            {
-                GUI.enabled=game.State==Phase.Planification && !saveFailed;
-                if (GUILayout.Button("Sauver et quitter")) SceneManager.LoadScene("Bootstrap");
-                GUI.enabled=true;
-            }
-            else if (GUILayout.Button("Recommencer")) Restart();
-            GUILayout.Label("Flèches · Q/E · Molette · C · M carte");
-            GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Vise dans le disque bleu");
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
-            if (game.State==Phase.Victoire || game.State==Phase.Défaite)
-                GUI.Box(new Rect(Screen.width/Scale/2-90,40,180,56),$"<size=26>{game.State}</size>");
-        }
     }
 }

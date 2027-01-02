@@ -1,53 +1,54 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 
 namespace Tactical
 {
     public class Bootstrap : MonoBehaviour
     {
         bool confirmNew;
-        void Awake() { if (!GetComponent<OptionsMenu>()) gameObject.AddComponent<OptionsMenu>(); }
-        void OnGUI()
+        VisualElement root;
+        void Awake()
         {
-            if (OptionsMenu.IsOpen) return;
-            TacticalUI.Apply();
-            float scale=Mathf.Min(Screen.width/800f,Screen.height/600f);
-            GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
-            GUI.Box(new Rect(140,70,520,460),"TRAIN TO DEATH");
-            GUILayout.BeginArea(new Rect(175,110,450,400));
-            if (!RunStore.Load())
+            if (!GetComponent<OptionsMenu>()) gameObject.AddComponent<OptionsMenu>();
+            root=UiRuntime.Create(transform,"Main");
+            if (root==null) return;
+            root.Q<Button>("options").clicked+=()=>GetComponent<OptionsMenu>().Toggle();
+            root.Q<Button>("continue").clicked+=()=>SceneManager.LoadScene("Prototype_01");
+            root.Q<Button>("new").clicked+=()=>{ confirmNew=true; Refresh(); };
+            root.Q<Button>("cancel").clicked+=()=>{ confirmNew=false; Refresh(); };
+            root.Q<Button>("confirm").clicked+=()=>
             {
-                GUILayout.Label("Impossible de lire la sauvegarde : "+RunStore.Error);
-                GUILayout.EndArea();
+                var rules=new Rules {enableSwitch=true,enableFog=true,visionRange=6,
+                    variedEnemies=true,nestCount=2,obstacleCount=8};
+                if (RunStore.Start(rules)) SceneManager.LoadScene("Prototype_01");
+                else Refresh();
+            };
+            root.Q<Button>("hull").clicked+=()=>{ RunStore.Unlock(true); Refresh(); };
+            root.Q<Button>("gastric").clicked+=()=>{ RunStore.Unlock(false); Refresh(); };
+            Refresh();
+        }
+        void Refresh()
+        {
+            if (root==null) return;
+            bool loaded=RunStore.Load();
+            root.Q<Label>("error").text=loaded ? RunStore.Error : "Impossible de lire la sauvegarde : "+RunStore.Error;
+            if (!loaded)
+            {
+                foreach (string id in new[]{"continue","new","confirm","cancel","hull","gastric"}) root.Q<Button>(id).SetEnabled(false);
                 return;
             }
-            GUILayout.Label($"ADN permanent : {RunStore.Data.dna}");
-            if (GUILayout.Button("Options · Échap")) GetComponent<OptionsMenu>().Toggle();
-            if (RunStore.Data.run!=null && GUILayout.Button("Continuer la partie",GUILayout.Height(40)))
-                SceneManager.LoadScene("Prototype_01");
-            if (!confirmNew && GUILayout.Button("Nouvelle partie",GUILayout.Height(40)))
-                confirmNew=true;
-            if (confirmNew)
-            {
-                GUILayout.Label(RunStore.Data.run!=null ? "La partie en cours sera remplacée." : "Commencer une nouvelle partie ?");
-                if (GUILayout.Button("Confirmer"))
-                {
-                    var rules=new Rules {enableSwitch=true,enableFog=true,visionRange=6,
-                        variedEnemies=true,nestCount=2,obstacleCount=8};
-                    if (RunStore.Start(rules)) SceneManager.LoadScene("Prototype_01");
-                }
-                if (GUILayout.Button("Annuler")) confirmNew=false;
-            }
-            GUILayout.Space(10);
-            GUI.enabled=!RunStore.Data.hullUnlocked && RunStore.Data.dna>=5;
-            if (GUILayout.Button(RunStore.Data.hullUnlocked ? "Coque renforcée acquise" : "Coque renforcée : 5 ADN"))
-                RunStore.Unlock(true);
-            GUI.enabled=!RunStore.Data.gastricUnlocked && RunStore.Data.dna>=8;
-            if (GUILayout.Button(RunStore.Data.gastricUnlocked ? "Chambre gastrique acquise" : "Chambre gastrique : 8 ADN"))
-                RunStore.Unlock(false);
-            GUI.enabled=true;
-            if (!string.IsNullOrEmpty(RunStore.Error)) GUILayout.Label("Sauvegarde : "+RunStore.Error);
-            GUILayout.EndArea();
+            root.Q<Label>("dna").text=$"ADN permanent : {RunStore.Data.dna}";
+            UiRuntime.Show(root.Q<Button>("continue"),RunStore.Data.run!=null);
+            UiRuntime.Show(root.Q<Button>("new"),!confirmNew);
+            UiRuntime.Show(root.Q("confirm-area"),confirmNew);
+            root.Q<Label>("confirm-label").text=RunStore.Data.run!=null ? "La partie en cours sera remplacée." : "Commencer une nouvelle partie ?";
+            var hull=root.Q<Button>("hull");
+            hull.text=RunStore.Data.hullUnlocked ? "Coque renforcée acquise" : "Coque renforcée : 5 ADN";
+            hull.SetEnabled(!RunStore.Data.hullUnlocked && RunStore.Data.dna>=5);
+            var gastric=root.Q<Button>("gastric");
+            gastric.text=RunStore.Data.gastricUnlocked ? "Chambre gastrique acquise" : "Chambre gastrique : 8 ADN";
+            gastric.SetEnabled(!RunStore.Data.gastricUnlocked && RunStore.Data.dna>=8);
         }
     }
 }

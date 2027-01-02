@@ -129,3 +129,11 @@
 - [ ] Choisir une récompense de wagon, vérifier les incompatibilités, changer de wagon puis confirmer.
 - [ ] Enchaîner plusieurs récompenses, ouvrir Échap puis reprendre, et vérifier la sauvegarde après confirmation.
 - [ ] Vérifier le menu de récompense à plusieurs résolutions et vérifier que la carte et le combat restent bloqués pendant le choix.
+
+- [ ] Vérifier dans Unity l’import et l’affichage des interfaces UXML : menu principal, pause, options, combat, carte et récompenses.
+- [ ] Vérifier la locomotive et tous les wagons en haut à gauche : sélection, PV, PA, dégâts et réparations.
+- [ ] Vérifier les compétences et la fin de tour en bas à gauche, y compris la sélection et les compétences indisponibles.
+- [ ] Vérifier que les clics et la molette sur l’interface ne ciblent pas le terrain et ne déplacent pas la caméra.
+- [ ] Choisir chaque type de récompense et un wagon compatible ; vérifier la reprise et la sauvegarde.
+- [ ] Vérifier le HUD, les menus et les raccourcis à plusieurs résolutions, puis réaffecter et réinitialiser les touches.
+- [ ] Ouvrir la scène carrée Prototype_02 et vérifier ses boutons, son HUD et son retour visuel.

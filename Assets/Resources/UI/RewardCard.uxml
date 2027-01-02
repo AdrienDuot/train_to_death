@@ -1,0 +1,1 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements"><ui:Button name="button" class="reward-card"><ui:VisualElement name="icon" class="reward-icon"/><ui:Label name="title" class="reward-title"/><ui:Label name="detail" class="reward-detail"/></ui:Button></ui:UXML>

@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 import hashlib
 
-ROOT = Path(__file__).resolve().parents[1] / 'Assets/Resources/TacticalUI'
+ROOT = Path(__file__).resolve().parents[1] / 'Assets/Resources/Art/TacticalUI'
 ROOT.mkdir(parents=True, exist_ok=True)
 S = 4
 

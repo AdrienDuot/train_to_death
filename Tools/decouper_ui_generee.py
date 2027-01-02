@@ -6,7 +6,7 @@ import hashlib
 
 root = Path(__file__).resolve().parents[1]
 sources = root / 'Docs/Concept Art/Sources UI'
-target = root / 'Assets/Resources/TacticalUI'
+target = root / 'Assets/Resources/Art/TacticalUI'
 
 def save(name, image):
     path = target / (name + '.png')
