@@ -18,3 +18,5 @@ Ajouter commandes, audio, affichage, lisibilité et réglages de caméra. Vérif
 Référence : [document de conception](../../Docs/12-Interface.md)
 
 Rotation libre de la caméra avec Q et E ajoutée. Les menus et réglages restent à développer.
+
+Touches M, C, Q et E résolues selon la disposition clavier courante. Le recentrage remet le convoi au centre et réinitialise l’orientation. Vérification AZERTY et QWERTY nécessaire.

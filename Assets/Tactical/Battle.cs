@@ -354,6 +354,10 @@ namespace Tactical
                 AlternateSelected=!AlternateSelected;
                 Track[SwitchIndex+1]=AlternateSelected ? AlternateBranch : DefaultBranch;
             }
+            // Consume existing remains before creating new casualties.
+            if (skill==BallistaSkill.Explosif)
+                foreach (var remains in Corpses.Keys.Where(h=>Shot.Contains(h)).ToArray())
+                    ConsumeCorpse(remains);
             int defeated=RemoveEnemies(h=>Shot.Contains(h));
             foreach (var obstacle in Obstacles.Keys.Where(h=>Shot.Contains(h)).ToArray())
             {

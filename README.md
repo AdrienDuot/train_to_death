@@ -37,7 +37,7 @@ Huit os fissurés sont placés hors des rails. Ils bloquent les monstres et les 
 
 ## Dépouilles du prototype hexagonal
 
-Les ennemis vaincus laissent des dépouilles non bloquantes pendant deux tours complets. La locomotive gagne une biomasse supplémentaire en passant dessus. Les ennemis écrasés rapportent seulement la biomasse de leur élimination. Ces valeurs sont provisoires.
+Les ennemis vaincus laissent des dépouilles non bloquantes pendant deux tours complets. La locomotive gagne une biomasse supplémentaire en passant dessus. Un trait explosif consomme aussi les dépouilles déjà présentes dans sa zone et rapporte une biomasse par dépouille. Les ennemis écrasés rapportent seulement la biomasse de leur élimination. Ces valeurs sont provisoires.
 
 ## Objectifs secondaires
 

@@ -25,6 +25,7 @@ namespace Tactical
         Vector3 pan;
         Hex? hover;
         int selected;
+        bool locomotiveSelected;
         BallistaSkill skill;
         bool showDanger;
         bool showMap;
@@ -125,6 +126,7 @@ namespace Tactical
             board = new GameObject("Plateau").transform;
             game = new Battle(settings);
             selected = 0;
+            locomotiveSelected = false;
             skill = BallistaSkill.Trait;
             showDanger = false;
             showMap = false;
@@ -350,7 +352,26 @@ namespace Tactical
             }
         }
 
-        void Follow() => transform.position = cars[Mathf.Min(1,game.CarCount-1)].position + pan - transform.forward*45;
+        void Recenter()
+        {
+            pan=Vector3.zero;
+            transform.rotation=Quaternion.Euler(61,0,0);
+            Follow();
+        }
+
+        void ToggleMap()
+        {
+            if (game.State!=Phase.Planification) return;
+            showMap=!showMap;
+            hover=null;
+            Highlight();
+        }
+
+        void Follow()
+        {
+            Vector3 center=(cars[0].position+cars[game.CarCount-1].position)*.5f;
+            transform.position=center+pan-transform.forward*45;
+        }
         float Scale => Mathf.Min(1,Screen.height/740f,Screen.width/600f);
         void Update()
         {
@@ -360,15 +381,16 @@ namespace Tactical
             if (dangerNow!=showDanger) { showDanger=dangerNow; Highlight(); }
             if (k!=null)
             {
-                if (k.mKey.wasPressedThisFrame && game.State==Phase.Planification)
-                {
-                    showMap=!showMap;
-                    hover=null;
-                    Highlight();
-                }
-                if (k.cKey.wasPressedThisFrame) pan = Vector3.zero;
-                float rotation = k.eKey.ReadValue()-k.qKey.ReadValue();
-                if (rotation!=0) transform.rotation = Quaternion.Euler(61, transform.eulerAngles.y+rotation*90*Time.deltaTime, 0);
+                // Resolve printable keys against the current OS keyboard layout.
+                var mapKey=k.FindKeyOnCurrentKeyboardLayout("m");
+                var centerKey=k.FindKeyOnCurrentKeyboardLayout("c");
+                var leftKey=k.FindKeyOnCurrentKeyboardLayout("q");
+                var rightKey=k.FindKeyOnCurrentKeyboardLayout("e");
+                if (mapKey!=null && mapKey.wasPressedThisFrame) ToggleMap();
+                if (centerKey!=null && centerKey.wasPressedThisFrame) Recenter();
+                float rotation=(rightKey!=null ? rightKey.ReadValue() : 0)-
+                    (leftKey!=null ? leftKey.ReadValue() : 0);
+                if (rotation!=0) transform.rotation=Quaternion.Euler(61,transform.eulerAngles.y+rotation*90*Time.deltaTime,0);
                 pan += new Vector3(k.rightArrowKey.ReadValue()-k.leftArrowKey.ReadValue(),0,
                     k.upArrowKey.ReadValue()-k.downArrowKey.ReadValue())*Time.deltaTime*12;
             }
@@ -406,7 +428,8 @@ namespace Tactical
                     if (!game.CanAct) { EndTurn(); return; }
                 }
                 else if (i>0 && game.Hp[i]>0)
-                { selected = i; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; }
+                { selected = i; locomotiveSelected=false; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; }
+                else if (i==0) { selected=0; locomotiveSelected=true; }
                 changed = true;
             }
             if (changed) Highlight();
@@ -415,6 +438,7 @@ namespace Tactical
         void Pass()
         {
             selected = 0;
+            locomotiveSelected=false;
             Highlight();
         }
 
@@ -474,6 +498,7 @@ namespace Tactical
             GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
             GUI.color=Color.white;
             GUI.Label(new Rect(20,15,500,30),"CARTE FERROVIAIRE     ·     M pour fermer");
+            if (GUI.Button(new Rect(Screen.width-145,12,125,32),"Fermer")) ToggleMap();
             float cell=Mathf.Min((Screen.width-80f)/settings.width,(Screen.height-90f)/settings.height);
             float left=(Screen.width-settings.width*cell)/2;
             float top=(Screen.height-settings.height*cell)/2;
@@ -522,7 +547,10 @@ namespace Tactical
             GUILayout.Label($"Tour {game.Turn}    /    {game.State}");
             GUILayout.Label($"Parcours   {game.Head-game.DepartureIndex} / {game.Track.Count-1-game.DepartureIndex}     •     {game.Enemies.Count} monstres");
             GUILayout.Space(6);
-            GUILayout.Label($"Locomotive     {game.Hp[0]} PV");
+            GUI.backgroundColor=locomotiveSelected ? Color.cyan : Color.white;
+            if (GUILayout.Button($"Locomotive  {game.Hp[0]}/{game.MaximumHealth[0]} PV"))
+            { selected=0; locomotiveSelected=true; Highlight(); }
+            GUI.backgroundColor=Color.white;
             if (game.InitialNests>0)
                 GUILayout.Label($"Objectif nids : {game.DestroyedNests}/{game.InitialNests} " +
                     (game.NestObjectiveComplete ? "✓" : $"+{settings.objectiveReward} biomasse"));
@@ -540,11 +568,14 @@ namespace Tactical
                 GUILayout.Label($"Dépouilles : {remains.Count}");
             GUILayout.Label($"Niveau {game.Level}   XP {game.Experience}/{game.Level*5}");
             GUILayout.Label($"Biomasse {game.Biomass}");
-            GUI.enabled = game.State==Phase.Planification && game.UltimateCharge>=5 && !game.UltimateUsed;
-            if (GUILayout.Button($"Onde de choc · {game.UltimateCharge}/5"))
+            if (locomotiveSelected)
             {
-                game.UseUltimate(); Sync(); Highlight();
-                if (!game.CanAct) EndTurn();
+                GUI.enabled = game.State==Phase.Planification && game.UltimateCharge>=5 && !game.UltimateUsed;
+                if (GUILayout.Button($"Onde de choc · {game.UltimateCharge}/5"))
+                {
+                    game.UseUltimate(); Sync(); Highlight();
+                    if (!game.CanAct) EndTurn();
+                }
             }
             GUI.enabled = game.State==Phase.Planification;
             for (int i=1; i<game.CarCount; i++)
@@ -552,7 +583,7 @@ namespace Tactical
                 string status = $"{game.ActionPoints[i]}/{game.MaximumActions[i]} PA";
                 GUI.backgroundColor = selected==i ? Color.cyan : Color.white;
                 if (GUILayout.Button($"B{i}   {game.Hp[i]}/{game.MaximumHealth[i]} PV   {status}",GUILayout.Height(27)) && game.Hp[i]>0)
-                { selected=i; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; Highlight(); }
+                { selected=i; locomotiveSelected=false; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; Highlight(); }
             }
             GUI.backgroundColor = Color.white;
             GUI.enabled = selected!=0 && game.State==Phase.Planification;
@@ -604,6 +635,8 @@ namespace Tactical
                 GUI.enabled=true;
                 if (selected==0 && game.CarCount>1) GUILayout.Label("Sélectionne un wagon pour ses bonus");
             }
+            if (GUILayout.Button("Carte · M")) ToggleMap();
+            if (GUILayout.Button("Recentrer · C")) Recenter();
             if (GUILayout.Button("Recommencer")) Restart();
             GUILayout.Label("Flèches · Q/E · Molette · C · M carte");
             GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Vise dans le disque bleu");

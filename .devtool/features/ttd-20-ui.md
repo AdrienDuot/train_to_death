@@ -22,3 +22,5 @@ Aperçu des zones de danger avec Maj, PA et jauge expérimentale de l’ultime. 
 PV et PA maximums, biomasse et coût de niveau ajoutés à l’interface prototype.
 
 Les espèces ont des couleurs provisoires et la portée des Cracheurs apparaît avec Maj.
+
+Sélection de la locomotive pour afficher l’ultime et boutons Carte et Recentrer ajoutés. Vérification Unity nécessaire.

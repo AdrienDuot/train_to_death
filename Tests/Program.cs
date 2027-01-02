@@ -514,3 +514,20 @@ Check(routeObjective.Biomass==5,"route objective paid once");
 var straightObjective=new Battle(new Rules {enableSwitch=true,initial=0,wave=0});
 while (straightObjective.Head<=straightObjective.SwitchIndex) CompleteTurn(straightObjective);
 Check(!straightObjective.RouteObjectiveComplete && straightObjective.Biomass==0,"default route gives no objective reward");
+
+var remainsBlast = new Battle(new Rules {initial=0,wave=0,allSkillsForTesting=true});
+var blastCell=remainsBlast.Car(1).Step(1,3);
+Check(remainsBlast.AddEnemy(blastCell,EnemyKind.Grouillant) && remainsBlast.Fire(1,blastCell),
+    "prepare corpse for explosion");
+Check(remainsBlast.Corpses.ContainsKey(blastCell) && remainsBlast.Biomass==1,
+    "corpse exists before explosion");
+CompleteTurn(remainsBlast);
+Check(remainsBlast.Fire(1,blastCell,BallistaSkill.Explosif) &&
+    !remainsBlast.Corpses.ContainsKey(blastCell) && remainsBlast.Biomass==2,
+    "explosion consumes existing corpse for biomass");
+var blastNew=new Battle(new Rules {initial=0,wave=0,allSkillsForTesting=true});
+var cellNew=blastNew.Car(1).Step(1,3);
+blastNew.AddEnemy(cellNew,EnemyKind.Grouillant);
+Check(blastNew.Fire(1,cellNew,BallistaSkill.Explosif) &&
+    blastNew.Corpses.ContainsKey(cellNew) && blastNew.Biomass==1,
+    "new blast casualties retain corpses");

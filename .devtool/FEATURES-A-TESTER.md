@@ -10,7 +10,7 @@
 - [X] Terminer un tour avec le bouton et avec Espace.
 - [X] Vérifier le crachat d’acide de la chambre gastrique.
 - [X] Maintenir Maj pour afficher les cases de danger.
-- [X] Charger et utiliser l’onde de choc de la locomotive.
+- [ ] Charger et utiliser l’onde de choc de la locomotive.
 - [X] Atteindre un niveau et choisir parmi trois récompenses.
 - [X] Sélectionner un wagon pour lui attribuer un bonus de PV ou de PA.
 - [X] Débloquer le triple tir sur une baliste et tester sa portée.
@@ -29,7 +29,7 @@
 - [X] Dépenser trois biomasses pour augmenter les PV maximum d’un wagon.
 - [X] Vérifier que le coût augmente au niveau suivant et que la dépense échoue sans fonds.
 - [X] Vérifier que les récompenses ne proposent pas de soin quand tout le train est à pleine santé.
-- [NON] Tourner la caméra avec Q et E, puis recentrer avec C. -> C ne fait rien 
+- [ ] Tourner la caméra avec Q et E, puis recentrer avec C. -> C ne fait rien
 - [X] Vérifier que les PV et les PA maximums sont affichés pour chaque wagon.
 - [X] Observer les Grouillants violets qui avancent d’une case et attaquent au contact.
 - [X] Vérifier que les Coureurs jaunes avancent jusqu’à deux cases sans attaquer après leur déplacement.
@@ -50,20 +50,20 @@
 - [X] Vérifier que le levier devient sombre après le passage de la locomotive.
 - [X] Vérifier que les cinq wagons suivent la voie choisie sans chevauchement.
 - [X] Vérifier que les nids n’apparaissent ni sur les deux voies ni sur le levier.
-- [-] Appuyer sur M pour ouvrir puis fermer la carte ferroviaire sans déclencher de tir. (attention tu fais les touches pour un clavier qwerty il faut que cela marche avec n'importe quelle clavier)
+- [ ] Appuyer sur M pour ouvrir puis fermer la carte ferroviaire sans déclencher de tir. (attention tu fais les touches pour un clavier qwerty il faut que cela marche avec n'importe quelle clavier)
 - [X] Vérifier que la carte montre les deux voies de l’aiguillage et le convoi.
 - [X] Vérifier que les ennemis hors du champ de vision sont invisibles.
 - [X] Vérifier qu’un ennemi éloigné ne révèle aucune zone de danger avec Maj.
 - [X] Avancer pour découvrir le terrain, puis vérifier qu’il reste connu sur la carte.
 - [X] Vérifier que la visée refuse les cases hors de vue et que le levier reste utilisable une fois visible.
 - [X] Vérifier qu’un nid apparaît sur la carte après sa découverte.
-- [X] Recommencer et vérifier que le brouillard est réinitialisé. 
+- [X] Recommencer et vérifier que le brouillard est réinitialisé.
 - [X] Éliminer un ennemi et vérifier qu’une dépouille sombre apparaît sur sa case.
 - [X] Vérifier qu’un monstre peut traverser une case contenant une dépouille.
 - [X] Vérifier qu’une dépouille disparaît après deux tours complets.
 - [X] Éliminer un ennemi sur les rails puis vérifier que la locomotive absorbe sa dépouille et gagne une biomasse.
 - [X] Vérifier qu’un ennemi écrasé rapporte une seule biomasse.
-- [X] Vérifier que les dépouilles hors de vue restent cachées par le brouillard.
+- [ ] Vérifier que les dépouilles hors de vue restent cachées par le brouillard.
 - [X] Recommencer et vérifier que les dépouilles disparaissent.
 - [X] Vérifier que les os fissurés apparaissent hors des rails, des nids et du levier.
 - [X] Survoler un os fissuré et vérifier ses PV.
@@ -78,3 +78,10 @@
 - [X] Emprunter la voie alternative et vérifier la récompense unique de cinq biomasses.
 - [X] Emprunter la voie initiale et vérifier que l’objectif de la voie alternative reste inachevé.
 - [X] Recommencer et vérifier que les deux objectifs reviennent à zéro.
+- [ ] Déplacer et tourner la caméra, puis vérifier que C recentre le convoi et remet son orientation initiale.
+- [ ] Vérifier les touches M, C, Q et E avec la disposition de clavier utilisée, notamment AZERTY.
+- [ ] Ouvrir la carte et recentrer avec les boutons de l’interface.
+- [ ] Sélectionner la locomotive pour afficher et utiliser son ultime.
+- [ ] Vérifier que l’ultime disparaît du panneau lorsqu’un wagon est sélectionné.
+- [ ] Utiliser un trait explosif sur une dépouille existante et vérifier le gain d’une biomasse.
+- [ ] Vérifier qu’un ennemi tué par le trait explosif laisse sa propre dépouille.

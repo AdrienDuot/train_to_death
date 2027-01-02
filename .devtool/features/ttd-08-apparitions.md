@@ -22,3 +22,5 @@ Les vagues utilisent la seed et contiennent les quatre espèces si Varied Enemie
 Deux nids destructibles sont placés avec la seed et produisent un renfort chacun tous les deux tours. Les cadavres et les vagues scénarisées restent à développer. Vérification Unity nécessaire.
 
 Les ennemis laissent des dépouilles temporaires non bloquantes, consommables par la locomotive. Les vagues scénarisées et interactions supplémentaires restent à développer. Validation Unity nécessaire.
+
+Les dépouilles présentes dans la zone d’un trait explosif sont consommées contre une biomasse chacune.
