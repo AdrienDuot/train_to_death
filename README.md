@@ -31,6 +31,10 @@ Attendre la restauration des paquets URP et Input System. Ouvrir
 dans la vue Game. Le plateau est construit au lancement. La scène de démarrage
 SampleScene et la liste des scènes du build restent inchangées.
 
+## Exploration du prototype hexagonal
+
+Appuyer sur M pour ouvrir ou fermer la carte ferroviaire. Les rails sont visibles sur toute la carte, tandis que les nids apparaissent une fois découverts. Le train voit à six cases de ses éléments. Les ennemis hors de vue restent cachés et ne peuvent pas être ciblés.
+
 ## Aiguillage du prototype hexagonal
 
 Tirer un trait osseux directement sur le levier orange pour changer la voie de la prochaine bifurcation. Le levier se verrouille au passage de la locomotive et s’assombrit. Un second tir avant le passage permet de revenir à la voie initiale. Les voies se rejoignent rapidement pour cet essai.

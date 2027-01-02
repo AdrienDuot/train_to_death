@@ -434,6 +434,8 @@ MonoBehaviour:
   settings:
     nestCount: 2
     nestInterval: 2
+    enableFog: 1
+    visionRange: 6
     enableSwitch: 1
     variedEnemies: 1
     startingWagons: 2

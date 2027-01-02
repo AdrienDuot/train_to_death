@@ -25,6 +25,7 @@ namespace Tactical
         int selected;
         BallistaSkill skill;
         bool showDanger;
+        bool showMap;
         const float Root3 = 1.7320508f;
         static Vector3 World(Hex h) => new Vector3(1.5f*h.Q,0,Root3*(h.R+.5f*h.Q));
         static Quaternion Face(Vector3 delta) => Quaternion.LookRotation(delta,Vector3.up);
@@ -54,7 +55,7 @@ namespace Tactical
                 paints[id] = new Material(Shader.Find("Universal Render Pipeline/Lit")) {color=color};
                 paints[id].SetFloat("_Smoothness",.15f);
             }
-            Paint("Red","F03226"); Paint("Dark","303B49"); Paint("Steel","CCD6DD");
+            Paint("Fog","1B242E"); Paint("Red","F03226"); Paint("Dark","303B49"); Paint("Steel","CCD6DD");
             Paint("Gold","FFDC40"); Paint("Orange","FF9228"); Paint("Purple","A442EF");
             Paint("Runner","FFBF40"); Paint("Spitter","39D6D1"); Paint("Bomber","F14D49"); Paint("Acid","36D92A"); Paint("Pink","FFB6F2"); Paint("Ground","687480"); Paint("Goal","42E583");
             Paint("Path","475562"); Paint("Axis","93BCC7"); Paint("Focus","20E8FF");
@@ -124,6 +125,7 @@ namespace Tactical
             selected = 0;
             skill = BallistaSkill.Trait;
             showDanger = false;
+            showMap = false;
             hover = null;
             pan = Vector3.zero;
             cam.orthographicSize = 13;
@@ -216,7 +218,9 @@ namespace Tactical
                 shell.transform.localScale=new Vector3(1.2f,.7f,1.2f);
                 shell.GetComponent<Renderer>().sharedMaterial=paints["Purple"];
                 nestModels[cell]=root;
+                root.SetActive(game.Visible(cell));
             }
+            foreach (var item in nestModels) item.Value.SetActive(game.Visible(item.Key));
             while (creatures.Count>game.Enemies.Count)
             {
                 Destroy(creatures.Last().gameObject);
@@ -226,6 +230,7 @@ namespace Tactical
             for (int i=0; i<creatures.Count; i++)
             {
                 creatures[i].position = World(game.Enemies[i]);
+                creatures[i].gameObject.SetActive(game.Visible(game.Enemies[i]));
                 var kind=game.KindAt(game.Enemies[i]);
                 string color=kind==EnemyKind.Coureur ? "Runner" : kind==EnemyKind.Cracheur ? "Spitter" :
                     kind==EnemyKind.Explosif ? "Bomber" : "Purple";
@@ -245,18 +250,19 @@ namespace Tactical
 
         void Highlight()
         {
-            var danger = showDanger ? new HashSet<Hex>(game.Danger()) : new HashSet<Hex>();
+            var danger = showDanger ? new HashSet<Hex>(game.Danger(true)) : new HashSet<Hex>();
             foreach (var pair in tiles)
             {
                 var h = pair.Key;
                 string color = game.IsRail(h) ? "Path" : "Ground";
                 if (game.HasSwitch && h.Equals(game.Track[game.SwitchIndex+1])) color="Focus";
                 if (game.Track.Last().Distance(h)==0) color="Goal";
-                if (game.Nests.ContainsKey(h)) color="Purple";
+                if (game.Nests.ContainsKey(h) && game.Visible(h)) color="Purple";
 
                 if (danger.Contains(h)) color="Red";
                 if (selected!=0 && game.CanTarget(selected,h,skill)) color="Axis";
-                if (game.Acid.ContainsKey(h)) color="Acid";
+                if (game.Acid.ContainsKey(h) && game.Visible(h)) color="Acid";
+                if (!game.Visible(h) && !game.IsRail(h)) color="Fog";
                 pair.Value.sharedMaterial = paints[color];
             }
             if (game.HasSwitch && leverRenderer)
@@ -309,6 +315,12 @@ namespace Tactical
             if (dangerNow!=showDanger) { showDanger=dangerNow; Highlight(); }
             if (k!=null)
             {
+                if (k.mKey.wasPressedThisFrame && game.State==Phase.Planification)
+                {
+                    showMap=!showMap;
+                    hover=null;
+                    Highlight();
+                }
                 if (k.cKey.wasPressedThisFrame) pan = Vector3.zero;
                 float rotation = k.eKey.ReadValue()-k.qKey.ReadValue();
                 if (rotation!=0) transform.rotation = Quaternion.Euler(61, transform.eulerAngles.y+rotation*90*Time.deltaTime, 0);
@@ -318,7 +330,7 @@ namespace Tactical
             if (mouse!=null && mouse.scroll.y.ReadValue()!=0)
                 cam.orthographicSize = Mathf.Clamp(cam.orthographicSize-Mathf.Sign(mouse.scroll.y.ReadValue()),4,26);
             Follow();
-            if (game.State!=Phase.Planification || game.PendingRewards>0) return;
+            if (showMap || game.State!=Phase.Planification || game.PendingRewards>0) return;
             if (k!=null && k.spaceKey.wasPressedThisFrame) { EndTurn(); return; }
             if (mouse==null) return;
             Vector2 cursor = mouse.position.ReadValue();
@@ -410,9 +422,47 @@ namespace Tactical
             Highlight();
         }
 
+        void DrawMap()
+        {
+            GUI.matrix=Matrix4x4.identity;
+            GUI.color=new Color(.03f,.05f,.08f,.97f);
+            GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
+            GUI.color=Color.white;
+            GUI.Label(new Rect(20,15,500,30),"CARTE FERROVIAIRE     ·     M pour fermer");
+            float cell=Mathf.Min((Screen.width-80f)/settings.width,(Screen.height-90f)/settings.height);
+            float left=(Screen.width-settings.width*cell)/2;
+            float top=(Screen.height-settings.height*cell)/2;
+            void Mark(Hex h, Color color, float inset)
+            {
+                GUI.color=color;
+                GUI.DrawTexture(new Rect(left+h.Q*cell+inset,top+(settings.height-1-h.Row)*cell+inset,
+                    cell-2*inset,cell-2*inset),Texture2D.whiteTexture);
+            }
+            foreach (Hex h in tiles.Keys)
+            {
+                if (game.Explored(h)) Mark(h,new Color(.18f,.22f,.25f),cell*.12f);
+                if (game.IsRail(h)) Mark(h,new Color(.65f,.69f,.71f),cell*.28f);
+                if (game.Nests.ContainsKey(h) && game.Explored(h)) Mark(h,new Color(.7f,.25f,.85f),cell*.23f);
+            }
+            if (game.HasSwitch && !game.SwitchLocked) Mark(game.BranchStart,Color.yellow,cell*.18f);
+            for (int i=0;i<game.CarCount;i++)
+            {
+                Mark(game.Car(i),i==0 ? Color.red : Color.cyan,cell*.1f);
+                Mark(game.Rear(i),i==0 ? Color.red : Color.cyan,cell*.1f);
+            }
+            GUI.color=Color.white;
+            GUI.Label(new Rect(20,Screen.height-35,Screen.width-40,25),
+                "Rouge : locomotive   ·   Cyan : wagons   ·   Violet : nid découvert   ·   Jaune : aiguillage");
+        }
+
         void OnGUI()
         {
             if (game==null) return;
+            if (showMap)
+            {
+                DrawMap();
+                return;
+            }
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale,Scale,1));
             GUI.color = new Color(.04f,.07f,.11f,.94f);
             GUI.DrawTexture(new Rect(10,10,224,700),Texture2D.whiteTexture);
@@ -428,7 +478,7 @@ namespace Tactical
             if (game.HasSwitch)
                 GUILayout.Label(game.SwitchLocked ? "Aiguillage verrouillé" :
                     game.AlternateSelected ? "Aiguillage : voie alternative" : "Aiguillage : voie initiale");
-            if (hover.HasValue && game.Nests.TryGetValue(hover.Value,out int nestHealth))
+            if (hover.HasValue && game.Visible(hover.Value) && game.Nests.TryGetValue(hover.Value,out int nestHealth))
                 GUILayout.Label($"Nid survolé : {nestHealth} PV");
             GUILayout.Label($"Niveau {game.Level}   XP {game.Experience}/{game.Level*5}");
             GUILayout.Label($"Biomasse {game.Biomass}");
@@ -497,7 +547,7 @@ namespace Tactical
                 if (selected==0 && game.CarCount>1) GUILayout.Label("Sélectionne un wagon pour ses bonus");
             }
             if (GUILayout.Button("Recommencer")) Restart();
-            GUILayout.Label("Flèches · Q/E tourne · Molette · C");
+            GUILayout.Label("Flèches · Q/E · Molette · C · M carte");
             GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Vise dans le disque bleu");
             GUILayout.EndArea();
             if (game.State==Phase.Victoire || game.State==Phase.Défaite)

@@ -415,3 +415,16 @@ Check(switchTest.Fire(1,switchTest.Lever) && !switchTest.AlternateSelected,"swit
 CompleteTurn(switchTest);
 Check(switchTest.SwitchLocked,"switch locks before crossing");
 Check(switchTest.Fire(1,switchTest.Lever) && !switchTest.AlternateSelected,"switch cannot change after lock");
+var fog = new Battle(new Rules { enableFog=true,visionRange=3,initial=0,wave=0 });
+var hidden = fog.Track[fog.Head+7];
+var initialRear=fog.Rear(fog.CarCount-1);
+Check(!fog.Visible(hidden) && !fog.Explored(hidden) &&
+    !fog.CanTarget(1,hidden,BallistaSkill.Trait), "fog hides distant targets");
+Check(fog.AddEnemy(hidden,EnemyKind.Cracheur) &&
+    !fog.Danger(true).Contains(hidden), "fog hides danger from unseen enemy");
+fog.Enemies.Clear();
+for(int i=0;i<5;i++) CompleteTurn(fog);
+Check(fog.Visible(hidden) && fog.Explored(hidden) && fog.Explored(initialRear),
+    "fog reveals forward and remembers explored terrain");
+var fogRestart = new Battle(new Rules {enableFog=true,visionRange=3,initial=0,wave=0});
+Check(!fogRestart.Explored(hidden),"fog resets on new battle");

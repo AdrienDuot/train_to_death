@@ -50,3 +50,11 @@
 - [ ] Vérifier que le levier devient sombre après le passage de la locomotive.
 - [ ] Vérifier que les cinq wagons suivent la voie choisie sans chevauchement.
 - [ ] Vérifier que les nids n’apparaissent ni sur les deux voies ni sur le levier.
+- [ ] Appuyer sur M pour ouvrir puis fermer la carte ferroviaire sans déclencher de tir.
+- [ ] Vérifier que la carte montre les deux voies de l’aiguillage et le convoi.
+- [ ] Vérifier que les ennemis hors du champ de vision sont invisibles.
+- [ ] Vérifier qu’un ennemi éloigné ne révèle aucune zone de danger avec Maj.
+- [ ] Avancer pour découvrir le terrain, puis vérifier qu’il reste connu sur la carte.
+- [ ] Vérifier que la visée refuse les cases hors de vue et que le levier reste utilisable une fois visible.
+- [ ] Vérifier qu’un nid apparaît sur la carte après sa découverte.
+- [ ] Recommencer et vérifier que le brouillard est réinitialisé.

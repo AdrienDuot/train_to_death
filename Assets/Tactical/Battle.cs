@@ -31,6 +31,8 @@ namespace Tactical
         public bool allSkillsForTesting;
         public bool variedEnemies;
         public bool enableSwitch;
+        public bool enableFog;
+        public int visionRange = 6;
         public int nestCount;
         public int nestInterval = 2;
         public int startingWagons = 2;
@@ -121,6 +123,21 @@ namespace Tactical
         public Hex Rear(int i) => Track[Index(i)-1];
         public int Gap(int i, Hex h) => Math.Min(Car(i).Distance(h),Rear(i).Distance(h));
         public int Shooter { get; private set; }
+        readonly HashSet<Hex> explored = new HashSet<Hex>();
+        public bool Visible(Hex cell) => Inside(cell) && (!rules.enableFog ||
+            Enumerable.Range(0,CarCount).Any(i=>Gap(i,cell)<=Math.Max(1,rules.visionRange)));
+        public bool Explored(Hex cell) => Inside(cell) && (!rules.enableFog || explored.Contains(cell));
+        void Reveal()
+        {
+            if (!rules.enableFog) return;
+            for (int x=0;x<rules.width;x++)
+            for (int y=0;y<rules.height;y++)
+            {
+                var cell=Hex.Cell(x,y);
+                if (Visible(cell)) explored.Add(cell);
+            }
+        }
+
 
         // Doubled axial coordinates keep the midpoint between cells exact.
         Hex Midpoint2(int i) => new Hex(Car(i).Q+Rear(i).Q,Car(i).R+Rear(i).R);
@@ -178,6 +195,7 @@ namespace Tactical
                 if (!Inside(AlternateBranch) || !Inside(Lever) || Track.Contains(AlternateBranch) || Track.Contains(Lever))
                     throw new InvalidOperationException("Emplacement d’aiguillage invalide.");
             }
+            Reveal();
             CreateNests();
             Spawn(rules.initial);
         }
@@ -238,7 +256,8 @@ namespace Tactical
 
         public bool CanTarget(int car, Hex target, BallistaSkill skill)
         {
-            if (!Enum.IsDefined(typeof(BallistaSkill),skill) || !Supports(car,skill) || !InRange(car,target)) return false;
+            if (!Enum.IsDefined(typeof(BallistaSkill),skill) || !Supports(car,skill) ||
+                !InRange(car,target) || !Visible(target)) return false;
             if (skill!=BallistaSkill.Triple) return true;
             var centre=Midpoint2(car);
             int q=2*target.Q-centre.Q, r=2*target.R-centre.R;
@@ -385,9 +404,9 @@ namespace Tactical
             return true;
         }
 
-        public IEnumerable<Hex> Danger()
+        public IEnumerable<Hex> Danger(bool visibleOnly = false)
         {
-            return Enemies.SelectMany(enemy =>
+            return Enemies.Where(enemy=>!visibleOnly || Visible(enemy)).SelectMany(enemy =>
             {
                 int range=KindAt(enemy)==EnemyKind.Cracheur ? 3 : 1;
                 var cells=new List<Hex>();
@@ -398,7 +417,7 @@ namespace Tactical
                     if (enemy.Distance(cell)<=range) cells.Add(cell);
                 }
                 return cells;
-            }).Distinct();
+            }).Where(cell=>!visibleOnly || Visible(cell)).Distinct();
         }
 
         void CreateNests()
@@ -543,6 +562,7 @@ namespace Tactical
             if (Hp[0]>0)
             {
                 Head++;
+                Reveal();
                 yield return State = Phase.Convoi;
                 GainExperience(RemoveEnemies(h=>Acid.ContainsKey(h)));
                 foreach (var cell in Acid.Keys.ToArray())
