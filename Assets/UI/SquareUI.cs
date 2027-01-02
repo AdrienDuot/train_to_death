@@ -37,7 +37,7 @@ namespace Tactical.Square
                 item.Q<Label>("title").text=car==0 ? "LOCOMOTIVE" : $"BALISTE {car}";
                 item.Q<Label>("hp").text=$"PV {game.Hp[car]}";
                 item.Q<Label>("pa").text=car==0 ? "" : game.Aim[car].HasValue ? "TIR" : "PASSE";
-                item.Q("icon").style.backgroundImage=new StyleBackground(UiRuntime.Art(car==0 ? "ivory_icon_engine" : "ivory_icon_ballista"));
+                UiRuntime.SetArt(item.Q("icon"),car==0 ? "ivory_icon_engine" : "ivory_icon_ballista");
                 int max=car==0 ? settings.engine : settings.wagon;
                 item.Q("health-fill").style.width=Length.Percent(max>0 ? Mathf.Clamp01((float)game.Hp[car]/max)*100 : 0);
                 button.EnableInClassList("selected",selected==car && car>0);

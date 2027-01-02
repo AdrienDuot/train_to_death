@@ -84,7 +84,7 @@ namespace Tactical
                     if (car>0) skill=game.IsGastric(car) ? BallistaSkill.Crachat : BallistaSkill.Trait;
                     Highlight();
                 };
-                item.Q<VisualElement>("icon").style.backgroundImage=new StyleBackground(UiRuntime.Art(isEngine ? "ivory_icon_engine" : gastric ? "ivory_icon_gastric" : "ivory_icon_ballista"));
+                UiRuntime.SetArt(item.Q<VisualElement>("icon"),isEngine ? "ivory_icon_engine" : gastric ? "ivory_icon_gastric" : "ivory_icon_ballista");
                 item.Q<Label>("title").text=isEngine ? "LOCOMOTIVE" : gastric ? $"GASTRIQUE {car}" : $"BALISTE {car}";
                 item.Q<Label>("hp").text=$"PV  {game.Hp[car]}/{game.MaximumHealth[car]}";
                 item.Q("health-fill").style.width=Length.Percent(game.MaximumHealth[car]>0 ? Mathf.Clamp01((float)game.Hp[car]/game.MaximumHealth[car])*100 : 0);
@@ -97,7 +97,7 @@ namespace Tactical
             {
                 var item=UiRuntime.Template("Skill"); var button=item.Q<Button>("button");
                 item.Q<Label>("title").text=$"ONDE DE CHOC {game.UltimateCharge}/5";
-                item.Q("icon").style.backgroundImage=new StyleBackground(UiRuntime.Art("ivory_reward_explosion"));
+                UiRuntime.SetArt(item.Q("icon"),"ivory_reward_explosion");
                 button.SetEnabled(game.State==Phase.Planification && game.UltimateCharge>=5 && !game.UltimateUsed);
                 button.clicked+=()=> { if (game.UseUltimate()) Record("ultimate"); Sync(); Highlight(); if (!game.CanAct) EndTurn(); };
                 skills.Add(item);
@@ -109,7 +109,7 @@ namespace Tactical
                     if (!game.Supports(selected,option)) continue;
                     var chosen=option; var item=UiRuntime.Template("Skill"); var button=item.Q<Button>("button");
                     string icon=option==BallistaSkill.Trait ? "arrow" : option==BallistaSkill.Triple ? "triple" : option==BallistaSkill.Explosif ? "explosion" : option==BallistaSkill.Crachat ? "acid" : "puddle";
-                    item.Q("icon").style.backgroundImage=new StyleBackground(UiRuntime.Art("ivory_reward_"+icon));
+                    UiRuntime.SetArt(item.Q("icon"),"ivory_reward_"+icon);
                     item.Q<Label>("title").text=$"{option} · {game.Cost(option)} PA";
                     button.EnableInClassList("selected",skill==option);
                     button.SetEnabled(game.State==Phase.Planification);
@@ -139,7 +139,7 @@ namespace Tactical
                 int choice=i; var offer=game.Offers[i];
                 var item=UiRuntime.Template("RewardCard"); var button=item.Q<Button>("button");
                 button.EnableInClassList("selected",rewardChoice==i);
-                item.Q("icon").style.backgroundImage=new StyleBackground(UiRuntime.Art("ivory_reward_"+IconFor(offer)));
+                UiRuntime.SetArt(item.Q("icon"),"ivory_reward_"+IconFor(offer));
                 item.Q<Label>("title").text=RewardTitle(offer); item.Q<Label>("detail").text=RewardDetail(offer);
                 button.clicked+=()=> { rewardChoice=choice; rewardCar=selected>0 && selected<game.CarCount ? selected : 0; };
                 cards.Add(item);

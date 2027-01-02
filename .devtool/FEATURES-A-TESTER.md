@@ -139,3 +139,5 @@
 - [ ] Ouvrir la scène carrée Prototype_02 et vérifier ses boutons, son HUD et son retour visuel.
 
 - [ ] Vérifier les fonds des panneaux, des boutons et des cartes de récompense et l’absence de messages « Image not found » dans la console Unity.
+
+- [ ] Vérifier dans Unity les panneaux, les boutons au survol, les icônes et les cartes de récompense, sans messages « Invalid image specified ».

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -41,6 +42,7 @@ namespace Tactical
             var root=document.rootVisualElement;
             root.styleSheets.Add(stylesheet);
             root.pickingMode=PickingMode.Ignore;
+            ApplyBackgrounds(root);
             return root;
         }
         public static void IgnoreBackground(VisualElement root, VisualElement element)
@@ -51,9 +53,42 @@ namespace Tactical
         public static VisualElement Template(string name)
         {
             var asset=Resources.Load<VisualTreeAsset>("UI/"+name);
-            return asset==null ? null : asset.CloneTree();
+            if (asset==null) return null;
+            var root=asset.CloneTree();
+            ApplyBackgrounds(root);
+            return root;
         }
-        public static Texture2D Art(string name) => Resources.Load<Texture2D>("Art/TacticalUI/"+name);
+        static readonly Dictionary<string, Texture2D> artwork = new Dictionary<string, Texture2D>();
+        public static Texture2D Art(string name)
+        {
+            if (!artwork.TryGetValue(name, out var texture))
+            {
+                texture=Resources.Load<Texture2D>("Art/TacticalUI/"+name);
+                artwork[name]=texture;
+                if (texture==null) Debug.LogWarning("Texture UI introuvable : Art/TacticalUI/"+name);
+            }
+            return texture;
+        }
+        public static void SetArt(VisualElement element, string name)
+        {
+            var texture=Art(name);
+            if (texture!=null) element.style.backgroundImage=new StyleBackground(texture);
+            else element.style.backgroundImage=StyleKeyword.None;
+        }
+        static void ApplyBackgrounds(VisualElement root)
+        {
+            root.Query<VisualElement>(className:"panel").ForEach(element=>SetArt(element,"panel"));
+            root.Query<VisualElement>(className:"reward-card").ForEach(element=>SetArt(element,"reward_card"));
+            root.Query<Button>(className:"button").ForEach(button=>
+            {
+                SetArt(button,"button");
+                button.RegisterCallback<MouseEnterEvent>(evt=>
+                {
+                    if (button.enabledInHierarchy) SetArt(button,"button_hover");
+                });
+                button.RegisterCallback<MouseLeaveEvent>(evt=>SetArt(button,"button"));
+            });
+        }
         public static void Show(VisualElement element, bool visible)
         {
             if (element!=null) element.style.display=visible ? DisplayStyle.Flex : DisplayStyle.None;
