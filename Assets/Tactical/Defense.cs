@@ -19,6 +19,7 @@ namespace Tactical
         Renderer leverRenderer;
         readonly List<Transform> creatures = new List<Transform>();
         readonly Dictionary<Hex,GameObject> nestModels = new Dictionary<Hex,GameObject>();
+        readonly Dictionary<Hex,GameObject> corpseModels = new Dictionary<Hex,GameObject>();
         Mesh prism;
         Vector3 pan;
         Hex? hover;
@@ -132,6 +133,7 @@ namespace Tactical
             tiles.Clear();
             creatures.Clear();
             nestModels.Clear();
+            corpseModels.Clear();
             for (int x=0; x<settings.width; x++)
             for (int y=0; y<settings.height; y++)
             {
@@ -200,6 +202,26 @@ namespace Tactical
 
         void Sync()
         {
+            foreach (var cell in corpseModels.Keys.Where(h=>!game.Corpses.ContainsKey(h)).ToArray())
+            {
+                Destroy(corpseModels[cell]);
+                corpseModels.Remove(cell);
+            }
+            foreach (var cell in game.Corpses.Keys)
+            {
+                if (!corpseModels.TryGetValue(cell,out var remains))
+                {
+                    remains=GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    remains.name="Dépouille";
+                    Destroy(remains.GetComponent<Collider>());
+                    remains.transform.SetParent(board,false);
+                    remains.transform.position=World(cell)+Vector3.up*.08f;
+                    remains.transform.localScale=new Vector3(.65f,.14f,.42f);
+                    remains.GetComponent<Renderer>().sharedMaterial=paints["Dark"];
+                    corpseModels[cell]=remains;
+                }
+                remains.SetActive(game.Visible(cell));
+            }
             foreach (var cell in nestModels.Keys.Where(h=>!game.Nests.ContainsKey(h)).ToArray())
             {
                 Destroy(nestModels[cell]);
@@ -480,6 +502,8 @@ namespace Tactical
                     game.AlternateSelected ? "Aiguillage : voie alternative" : "Aiguillage : voie initiale");
             if (hover.HasValue && game.Visible(hover.Value) && game.Nests.TryGetValue(hover.Value,out int nestHealth))
                 GUILayout.Label($"Nid survolé : {nestHealth} PV");
+            if (hover.HasValue && game.Visible(hover.Value) && game.Corpses.TryGetValue(hover.Value,out var remains))
+                GUILayout.Label($"Dépouilles : {remains.Count}");
             GUILayout.Label($"Niveau {game.Level}   XP {game.Experience}/{game.Level*5}");
             GUILayout.Label($"Biomasse {game.Biomass}");
             GUI.enabled = game.State==Phase.Planification && game.UltimateCharge>=5 && !game.UltimateUsed;

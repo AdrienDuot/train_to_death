@@ -58,3 +58,10 @@
 - [ ] Vérifier que la visée refuse les cases hors de vue et que le levier reste utilisable une fois visible.
 - [ ] Vérifier qu’un nid apparaît sur la carte après sa découverte.
 - [ ] Recommencer et vérifier que le brouillard est réinitialisé.
+- [ ] Éliminer un ennemi et vérifier qu’une dépouille sombre apparaît sur sa case.
+- [ ] Vérifier qu’un monstre peut traverser une case contenant une dépouille.
+- [ ] Vérifier qu’une dépouille disparaît après deux tours complets.
+- [ ] Éliminer un ennemi sur les rails puis vérifier que la locomotive absorbe sa dépouille et gagne une biomasse.
+- [ ] Vérifier qu’un ennemi écrasé rapporte une seule biomasse.
+- [ ] Vérifier que les dépouilles hors de vue restent cachées par le brouillard.
+- [ ] Recommencer et vérifier que les dépouilles disparaissent.

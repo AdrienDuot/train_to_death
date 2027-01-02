@@ -18,3 +18,5 @@ Définir les gains et dépenses de biomasse, les niveaux de wagons et le rendeme
 Référence : [document de conception](../../Docs/08-Economie.md)
 
 Biomasse des éliminations et amélioration individuelle des PV ajoutées. Autres sources et économie de campagne à implémenter.
+
+La locomotive obtient une biomasse supplémentaire par dépouille consommée. Un ennemi écrasé rapporte uniquement son gain d’élimination. Équilibrage à réaliser.

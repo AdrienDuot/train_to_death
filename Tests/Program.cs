@@ -428,3 +428,26 @@ Check(fog.Visible(hidden) && fog.Explored(hidden) && fog.Explored(initialRear),
     "fog reveals forward and remembers explored terrain");
 var fogRestart = new Battle(new Rules {enableFog=true,visionRange=3,initial=0,wave=0});
 Check(!fogRestart.Explored(hidden),"fog resets on new battle");
+var carrion = new Battle(new Rules {initial=0,wave=0});
+var onTrack=carrion.Track[carrion.Head+1];
+Check(carrion.AddEnemy(onTrack,EnemyKind.Grouillant) && carrion.Fire(1,onTrack),
+    "kill enemy on track");
+Check(carrion.Corpses.ContainsKey(onTrack) && carrion.Biomass==1 &&
+    carrion.AddEnemy(onTrack,EnemyKind.Grouillant),"corpse does not block movement");
+carrion.Enemies.Clear();
+CompleteTurn(carrion);
+Check(!carrion.Corpses.ContainsKey(onTrack) && carrion.Biomass==2,
+    "engine consumes corpse once");
+var expiry = new Battle(new Rules {initial=0,wave=0,corpseLifetime=2});
+var corpseCell=expiry.Car(1).Step(1,3);
+expiry.AddEnemy(corpseCell,EnemyKind.Grouillant);
+expiry.Fire(1,corpseCell);
+CompleteTurn(expiry);
+CompleteTurn(expiry);
+Check(expiry.Corpses.ContainsKey(corpseCell),"corpse persists for two turns");
+CompleteTurn(expiry);
+Check(!expiry.Corpses.ContainsKey(corpseCell),"corpse expires");
+var crushed = new Battle(new Rules {initial=0,wave=0});
+crushed.AddEnemy(crushed.Track[crushed.Head+1],EnemyKind.Grouillant);
+CompleteTurn(crushed);
+Check(crushed.Corpses.Count==0 && crushed.Biomass==1,"crushed enemy consumed without extra biomass");

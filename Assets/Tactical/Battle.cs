@@ -35,6 +35,7 @@ namespace Tactical
         public int visionRange = 6;
         public int nestCount;
         public int nestInterval = 2;
+        public int corpseLifetime = 2;
         public int startingWagons = 2;
         public int width = 15, height = 25, seed = 31;
         public int initial = 12, wave = 5, interval = 2, clearance = 3;
@@ -68,6 +69,8 @@ namespace Tactical
             HasSwitch && (h.Equals(DefaultBranch) || h.Equals(AlternateBranch));
         public readonly List<Hex> Enemies = new List<Hex>();
         public readonly Dictionary<Hex,int> Nests = new Dictionary<Hex,int>();
+        // Each value is the turn at the end of which one corpse expires.
+        public readonly Dictionary<Hex,List<int>> Corpses = new Dictionary<Hex,List<int>>();
         readonly Dictionary<Hex,EnemyKind> enemyKinds = new Dictionary<Hex,EnemyKind>();
         public EnemyKind KindAt(Hex cell) => enemyKinds.TryGetValue(cell,out var kind) ? kind : EnemyKind.Grouillant;
         public bool AddEnemy(Hex cell, EnemyKind kind)
@@ -77,11 +80,41 @@ namespace Tactical
             if (kind!=EnemyKind.Grouillant) enemyKinds[cell]=kind;
             return true;
         }
-        int RemoveEnemies(Predicate<Hex> predicate)
+        void LeaveCorpse(Hex cell)
         {
-            foreach (var cell in Enemies.Where(h=>predicate(h)).ToArray()) enemyKinds.Remove(cell);
+            if (rules.corpseLifetime<=0) return;
+            if (!Corpses.TryGetValue(cell,out var remains))
+                Corpses[cell]=remains=new List<int>();
+            remains.Add(Turn+rules.corpseLifetime);
+        }
+
+        int RemoveEnemies(Predicate<Hex> predicate, bool leaveCorpse = true)
+        {
+            var defeated=Enemies.Where(h=>predicate(h)).ToArray();
+            foreach (var cell in defeated)
+            {
+                enemyKinds.Remove(cell);
+                if (leaveCorpse) LeaveCorpse(cell);
+            }
             return Enemies.RemoveAll(predicate);
         }
+
+        void ConsumeCorpse(Hex cell)
+        {
+            if (!Corpses.TryGetValue(cell,out var remains)) return;
+            Biomass+=remains.Count;
+            Corpses.Remove(cell);
+        }
+
+        void ExpireCorpses()
+        {
+            foreach (var cell in Corpses.Keys.ToArray())
+            {
+                Corpses[cell].RemoveAll(expiry=>expiry<=Turn);
+                if (Corpses[cell].Count==0) Corpses.Remove(cell);
+            }
+        }
+
         public readonly int[] Hp;
         public readonly int[] ActionPoints;
         public readonly int[] MaximumActions;
@@ -532,6 +565,7 @@ namespace Tactical
                     {
                         enemyKinds.Remove(cell);
                         Enemies.RemoveAt(i--);
+                        LeaveCorpse(cell);
                     }
                     continue;
                 }
@@ -554,7 +588,7 @@ namespace Tactical
         {
             if (State!=Phase.Planification || PendingRewards>0) yield break;
             yield return State = Phase.Validation;
-            int crushed = RemoveEnemies(h=>h.Equals(Track[Head+1]));
+            int crushed = RemoveEnemies(h=>h.Equals(Track[Head+1]),false);
             int collisionDamage=Math.Min(Hp[0],crushed*rules.collision);
             Hp[0] -= collisionDamage;
             UltimateCharge=Math.Min(5,UltimateCharge+collisionDamage);
@@ -562,6 +596,7 @@ namespace Tactical
             if (Hp[0]>0)
             {
                 Head++;
+                ConsumeCorpse(Car(0));
                 Reveal();
                 yield return State = Phase.Convoi;
                 GainExperience(RemoveEnemies(h=>Acid.ContainsKey(h)));
@@ -576,6 +611,7 @@ namespace Tactical
                 if (Turn%Math.Max(1,rules.nestInterval)==0) SpawnFromNests();
                 yield return State = Phase.Renforts;
             }
+            ExpireCorpses();
             yield return State = Phase.Bilan;
             if (Hp[0]==0) State = Phase.Défaite;
             else if (Head==Track.Count-1) State = Phase.Victoire;
