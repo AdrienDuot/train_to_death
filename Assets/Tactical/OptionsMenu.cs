@@ -94,6 +94,7 @@ namespace Tactical
         void OnGUI()
         {
             if (!IsOpen) return;
+            TacticalUI.Apply();
             GUI.matrix=Matrix4x4.identity;
             float scale=Mathf.Min(Screen.width/800f,Screen.height/740f);
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));

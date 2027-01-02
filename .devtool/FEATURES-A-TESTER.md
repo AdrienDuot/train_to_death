@@ -108,3 +108,8 @@
 
 - [ ] Depuis une partie, ouvrir Échap puis revenir au menu principal et reprendre la sauvegarde.
 - [ ] Vérifier que le retour au menu fonctionne pendant une animation et reprend au dernier état sauvegardé.
+
+- [ ] Vérifier la lisibilité, le survol et les boutons désactivés du menu principal, de la pause et des options.
+- [ ] Vérifier les boutons de sélection de locomotive, de wagon et de compétence avec le nouveau thème.
+- [ ] Choisir une récompense de locomotive puis une récompense de wagon avec le nouveau thème.
+- [ ] Vérifier la lisibilité et l’accès aux commandes des menus en plusieurs résolutions.

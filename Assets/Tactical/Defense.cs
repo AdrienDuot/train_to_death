@@ -562,6 +562,7 @@ namespace Tactical
         void OnGUI()
         {
             if (OptionsMenu.IsOpen) return;
+            TacticalUI.Apply();
             if (saveFailed)
             {
                 GUI.Box(new Rect(20,20,Screen.width-40,100),"Erreur de sauvegarde ou de reprise. Retourne au menu et conserve le fichier local.\n"+RunStore.Error);
@@ -575,16 +576,14 @@ namespace Tactical
                 return;
             }
             GUI.matrix = Matrix4x4.Scale(new Vector3(Scale,Scale,1));
-            GUI.color = new Color(.04f,.07f,.11f,.94f);
-            GUI.DrawTexture(new Rect(10,10,224,700),Texture2D.whiteTexture);
-            GUI.color = Color.white;
+            GUI.Box(new Rect(10,10,224,700), GUIContent.none);
             GUI.backgroundColor = Color.white;
             GUILayout.BeginArea(new Rect(23,20,198,684));
             GUILayout.Label("<b>TRAIN TO DEATH</b>");
             GUILayout.Label($"Tour {game.Turn}    /    {game.State}");
             GUILayout.Label($"Parcours   {game.Head-game.DepartureIndex} / {game.Track.Count-1-game.DepartureIndex}     •     {game.Enemies.Count} monstres");
             GUILayout.Space(6);
-            GUI.backgroundColor=locomotiveSelected ? Color.cyan : Color.white;
+            GUI.backgroundColor=locomotiveSelected ? TacticalUI.Selected : Color.white;
             if (GUILayout.Button($"Locomotive  {game.Hp[0]}/{game.MaximumHealth[0]} PV"))
             { selected=0; locomotiveSelected=true; Highlight(); }
             GUI.backgroundColor=Color.white;
@@ -619,7 +618,7 @@ namespace Tactical
             for (int i=1; i<game.CarCount; i++)
             {
                 string status = $"{game.ActionPoints[i]}/{game.MaximumActions[i]} PA";
-                GUI.backgroundColor = selected==i ? Color.cyan : Color.white;
+                GUI.backgroundColor = selected==i ? TacticalUI.Selected : Color.white;
                 if (GUILayout.Button($"B{i}   {game.Hp[i]}/{game.MaximumHealth[i]} PV   {status}",GUILayout.Height(27)) && game.Hp[i]>0)
                 { selected=i; locomotiveSelected=false; skill=game.IsGastric(i) ? BallistaSkill.Crachat : BallistaSkill.Trait; Highlight(); }
             }
@@ -634,7 +633,7 @@ namespace Tactical
                 foreach (BallistaSkill option in System.Enum.GetValues(typeof(BallistaSkill)))
                 {
                     if (!game.Supports(selected,option)) continue;
-                    GUI.backgroundColor = skill==option ? Color.cyan : Color.white;
+                    GUI.backgroundColor = skill==option ? TacticalUI.Selected : Color.white;
                     if (GUILayout.Button($"{option} · {game.Cost(option)} PA")) { skill=option; Highlight(); }
                 }
                 GUI.backgroundColor = Color.white;

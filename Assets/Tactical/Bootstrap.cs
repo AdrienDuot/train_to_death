@@ -10,6 +10,7 @@ namespace Tactical
         void OnGUI()
         {
             if (OptionsMenu.IsOpen) return;
+            TacticalUI.Apply();
             float scale=Mathf.Min(Screen.width/800f,Screen.height/600f);
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             GUI.Box(new Rect(140,70,520,460),"TRAIN TO DEATH");
