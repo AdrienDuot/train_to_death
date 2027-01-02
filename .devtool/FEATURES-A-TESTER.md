@@ -1,80 +1,80 @@
 # Fonctionnalités à tester dans Unity
 
 - [X] Ouvrir Prototype_01 et démarrer avec deux wagons.
-- [ ] Régler Starting Wagons à cinq et vérifier les virages.
-- [ ] Détruire un wagon et vérifier le détachement de ceux derrière.
-- [ ] Continuer la carte avec la locomotive seule.
-- [ ] Sélectionner une baliste et prévisualiser le trait osseux.
-- [ ] Vérifier le tir perforant et les ennemis touchés.
-- [ ] Utiliser les deux PA et observer la fin automatique du tour.
+- [X] Régler Starting Wagons à cinq et vérifier les virages.
+- [X] Détruire un wagon et vérifier le détachement de ceux derrière.
+- [X] Continuer la carte avec la locomotive seule.
+- [X] Sélectionner une baliste et prévisualiser le trait osseux.
+- [X] Vérifier le tir perforant et les ennemis touchés.
+- [X] Utiliser les deux PA et observer la fin automatique du tour.
 - [X] Terminer un tour avec le bouton et avec Espace.
-- [ ] Vérifier le crachat d’acide de la chambre gastrique.
-- [ ] Maintenir Maj pour afficher les cases de danger.
+- [X] Vérifier le crachat d’acide de la chambre gastrique.
+- [X] Maintenir Maj pour afficher les cases de danger.
 - [X] Charger et utiliser l’onde de choc de la locomotive.
-- [ ] Atteindre un niveau et choisir parmi trois récompenses.
-- [ ] Sélectionner un wagon pour lui attribuer un bonus de PV ou de PA.
-- [ ] Débloquer le triple tir sur une baliste et tester sa portée.
-- [ ] Débloquer le trait explosif sur une baliste et tester sa zone. -> le trait explosif ne traverse plus mais percute une unité et explose autour, il faut aussi que les previews jaune soit la bonne preview
-- [ ] Débloquer la flaque corrosive et vérifier sa durée de deux tours. -> pas de changement sur le terrain pour faire la flaque corrosive met la case en vert ou quelque chose de ce genre
-- [ ] Vérifier qu’une compétence ne peut être attribuée à un wagon incompatible.
-- [ ] Recommencer la partie et vérifier la réinitialisation des améliorations.
-- [ ] Vérifier la victoire, la défaite, le zoom et le recentrage.
-- [ ] Vérifier que le trait explosif s’arrête au premier ennemi et touche uniquement la zone jaune autour de lui.
-- [ ] Vérifier que les cases de la flaque restent vertes après le tir, y compris pendant la visée.
-- [ ] Vérifier que la flaque verte disparaît après ses deux phases ennemies.
-- [ ] Vérifier que le wagon gastrique vert se distingue de la baliste.
-- [ ] Avec la locomotive seule, vérifier que les trois récompenses proposées sont distinctes et utilisables.
-- [ ] Choisir une récompense sans fermer accidentellement une deuxième offre.
-- [ ] Éliminer des monstres et vérifier le gain de biomasse.
-- [ ] Dépenser trois biomasses pour augmenter les PV maximum d’un wagon.
-- [ ] Vérifier que le coût augmente au niveau suivant et que la dépense échoue sans fonds.
-- [ ] Vérifier que les récompenses ne proposent pas de soin quand tout le train est à pleine santé.
-- [ ] Tourner la caméra avec Q et E, puis recentrer avec C.
-- [ ] Vérifier que les PV et les PA maximums sont affichés pour chaque wagon.
-- [ ] Observer les Grouillants violets qui avancent d’une case et attaquent au contact.
-- [ ] Vérifier que les Coureurs jaunes avancent jusqu’à deux cases sans attaquer après leur déplacement.
-- [ ] Vérifier que les Cracheurs cyan attaquent à trois cases et que Maj affiche leur portée.
-- [ ] Vérifier que les Explosifs rouges disparaissent après avoir attaqué au contact.
-- [ ] Recommencer avec la même seed et vérifier que les types et positions des monstres sont identiques.
-- [ ] Vérifier que les renforts n’agissent qu’au tour suivant leur apparition.
-- [ ] Vérifier que deux nids violets apparaissent hors des rails au début de la partie.
-- [ ] Survoler un nid et vérifier que ses PV s’affichent.
-- [ ] Vérifier qu’un nid génère un ennemi adjacent tous les deux tours.
-- [ ] Détruire un nid en deux tirs et vérifier qu’il ne génère plus d’ennemis.
-- [ ] Vérifier qu’un nid détruit rapporte trois biomasses, puis cinq supplémentaires pour le dernier nid.
-- [ ] Vérifier qu’un trait explosif percute un nid et affiche la bonne zone.
-- [ ] Vérifier que les monstres contournent les nids et ne partagent pas leurs cases.
-- [ ] Repérer l’aiguillage et son levier orange après le départ.
-- [ ] Tirer un trait osseux directement sur le levier et observer le changement de voie.
-- [ ] Tirer une seconde fois avant l’aiguillage pour revenir à la voie initiale.
-- [ ] Vérifier que le levier devient sombre après le passage de la locomotive.
-- [ ] Vérifier que les cinq wagons suivent la voie choisie sans chevauchement.
-- [ ] Vérifier que les nids n’apparaissent ni sur les deux voies ni sur le levier.
-- [ ] Appuyer sur M pour ouvrir puis fermer la carte ferroviaire sans déclencher de tir.
-- [ ] Vérifier que la carte montre les deux voies de l’aiguillage et le convoi.
-- [ ] Vérifier que les ennemis hors du champ de vision sont invisibles.
-- [ ] Vérifier qu’un ennemi éloigné ne révèle aucune zone de danger avec Maj.
-- [ ] Avancer pour découvrir le terrain, puis vérifier qu’il reste connu sur la carte.
-- [ ] Vérifier que la visée refuse les cases hors de vue et que le levier reste utilisable une fois visible.
-- [ ] Vérifier qu’un nid apparaît sur la carte après sa découverte.
-- [ ] Recommencer et vérifier que le brouillard est réinitialisé.
-- [ ] Éliminer un ennemi et vérifier qu’une dépouille sombre apparaît sur sa case.
-- [ ] Vérifier qu’un monstre peut traverser une case contenant une dépouille.
-- [ ] Vérifier qu’une dépouille disparaît après deux tours complets.
-- [ ] Éliminer un ennemi sur les rails puis vérifier que la locomotive absorbe sa dépouille et gagne une biomasse.
-- [ ] Vérifier qu’un ennemi écrasé rapporte une seule biomasse.
-- [ ] Vérifier que les dépouilles hors de vue restent cachées par le brouillard.
-- [ ] Recommencer et vérifier que les dépouilles disparaissent.
-- [ ] Vérifier que les os fissurés apparaissent hors des rails, des nids et du levier.
-- [ ] Survoler un os fissuré et vérifier ses PV.
-- [ ] Viser un ennemi derrière un os et vérifier que le trait s’arrête sur l’obstacle.
-- [ ] Tirer deux fois sur un os et vérifier qu’il disparaît.
-- [ ] Vérifier qu’un tir peut atteindre l’ennemi après destruction de l’obstacle.
-- [ ] Vérifier que les monstres contournent les os.
-- [ ] Vérifier que les os hors de vue sont cachés par le brouillard.
-- [ ] Vérifier qu’un trait bloqué avant le levier ne change pas l’aiguillage.
-- [ ] Détruire les deux nids et vérifier la progression ainsi que la récompense unique de cinq biomasses.
-- [ ] Ouvrir la carte avec M et repérer l’objectif orange sur la voie alternative.
-- [ ] Emprunter la voie alternative et vérifier la récompense unique de cinq biomasses.
-- [ ] Emprunter la voie initiale et vérifier que l’objectif de la voie alternative reste inachevé.
-- [ ] Recommencer et vérifier que les deux objectifs reviennent à zéro.
+- [X] Atteindre un niveau et choisir parmi trois récompenses.
+- [X] Sélectionner un wagon pour lui attribuer un bonus de PV ou de PA.
+- [X] Débloquer le triple tir sur une baliste et tester sa portée.
+- [X] Débloquer le trait explosif sur une baliste et tester sa zone. -> le trait explosif ne traverse plus mais percute une unité et explose autour, il faut aussi que les previews jaune soit la bonne preview
+- [X] Débloquer la flaque corrosive et vérifier sa durée de deux tours. -> pas de changement sur le terrain pour faire la flaque corrosive met la case en vert ou quelque chose de ce genre
+- [X] Vérifier qu’une compétence ne peut être attribuée à un wagon incompatible.
+- [X] Recommencer la partie et vérifier la réinitialisation des améliorations.
+- [X] Vérifier la victoire, la défaite, le zoom et le recentrage.
+- [X] Vérifier que le trait explosif s’arrête au premier ennemi et touche uniquement la zone jaune autour de lui.
+- [X] Vérifier que les cases de la flaque restent vertes après le tir, y compris pendant la visée.
+- [X] Vérifier que la flaque verte disparaît après ses deux phases ennemies.
+- [X] Vérifier que le wagon gastrique vert se distingue de la baliste.
+- [X] Avec la locomotive seule, vérifier que les trois récompenses proposées sont distinctes et utilisables.
+- [X] Choisir une récompense sans fermer accidentellement une deuxième offre.
+- [X] Éliminer des monstres et vérifier le gain de biomasse.
+- [X] Dépenser trois biomasses pour augmenter les PV maximum d’un wagon.
+- [X] Vérifier que le coût augmente au niveau suivant et que la dépense échoue sans fonds.
+- [X] Vérifier que les récompenses ne proposent pas de soin quand tout le train est à pleine santé.
+- [NON] Tourner la caméra avec Q et E, puis recentrer avec C. -> C ne fait rien 
+- [X] Vérifier que les PV et les PA maximums sont affichés pour chaque wagon.
+- [X] Observer les Grouillants violets qui avancent d’une case et attaquent au contact.
+- [X] Vérifier que les Coureurs jaunes avancent jusqu’à deux cases sans attaquer après leur déplacement.
+- [X] Vérifier que les Cracheurs cyan attaquent à trois cases et que Maj affiche leur portée.
+- [X] Vérifier que les Explosifs rouges disparaissent après avoir attaqué au contact.
+- [X] Recommencer avec la même seed et vérifier que les types et positions des monstres sont identiques.
+- [X] Vérifier que les renforts n’agissent qu’au tour suivant leur apparition.
+- [X] Vérifier que deux nids violets apparaissent hors des rails au début de la partie.
+- [X] Survoler un nid et vérifier que ses PV s’affichent.
+- [X] Vérifier qu’un nid génère un ennemi adjacent tous les deux tours.
+- [X] Détruire un nid en deux tirs et vérifier qu’il ne génère plus d’ennemis.
+- [X] Vérifier qu’un nid détruit rapporte trois biomasses, puis cinq supplémentaires pour le dernier nid.
+- [X] Vérifier qu’un trait explosif percute un nid et affiche la bonne zone.
+- [X] Vérifier que les monstres contournent les nids et ne partagent pas leurs cases.
+- [X] Repérer l’aiguillage et son levier orange après le départ.
+- [X] Tirer un trait osseux directement sur le levier et observer le changement de voie.
+- [X] Tirer une seconde fois avant l’aiguillage pour revenir à la voie initiale.
+- [X] Vérifier que le levier devient sombre après le passage de la locomotive.
+- [X] Vérifier que les cinq wagons suivent la voie choisie sans chevauchement.
+- [X] Vérifier que les nids n’apparaissent ni sur les deux voies ni sur le levier.
+- [-] Appuyer sur M pour ouvrir puis fermer la carte ferroviaire sans déclencher de tir. (attention tu fais les touches pour un clavier qwerty il faut que cela marche avec n'importe quelle clavier)
+- [X] Vérifier que la carte montre les deux voies de l’aiguillage et le convoi.
+- [X] Vérifier que les ennemis hors du champ de vision sont invisibles.
+- [X] Vérifier qu’un ennemi éloigné ne révèle aucune zone de danger avec Maj.
+- [X] Avancer pour découvrir le terrain, puis vérifier qu’il reste connu sur la carte.
+- [X] Vérifier que la visée refuse les cases hors de vue et que le levier reste utilisable une fois visible.
+- [X] Vérifier qu’un nid apparaît sur la carte après sa découverte.
+- [X] Recommencer et vérifier que le brouillard est réinitialisé. 
+- [X] Éliminer un ennemi et vérifier qu’une dépouille sombre apparaît sur sa case.
+- [X] Vérifier qu’un monstre peut traverser une case contenant une dépouille.
+- [X] Vérifier qu’une dépouille disparaît après deux tours complets.
+- [X] Éliminer un ennemi sur les rails puis vérifier que la locomotive absorbe sa dépouille et gagne une biomasse.
+- [X] Vérifier qu’un ennemi écrasé rapporte une seule biomasse.
+- [X] Vérifier que les dépouilles hors de vue restent cachées par le brouillard.
+- [X] Recommencer et vérifier que les dépouilles disparaissent.
+- [X] Vérifier que les os fissurés apparaissent hors des rails, des nids et du levier.
+- [X] Survoler un os fissuré et vérifier ses PV.
+- [X] Viser un ennemi derrière un os et vérifier que le trait s’arrête sur l’obstacle.
+- [X] Tirer deux fois sur un os et vérifier qu’il disparaît.
+- [X] Vérifier qu’un tir peut atteindre l’ennemi après destruction de l’obstacle.
+- [X] Vérifier que les monstres contournent les os.
+- [X] Vérifier que les os hors de vue sont cachés par le brouillard.
+- [X] Vérifier qu’un trait bloqué avant le levier ne change pas l’aiguillage.
+- [X] Détruire les deux nids et vérifier la progression ainsi que la récompense unique de cinq biomasses.
+- [X] Ouvrir la carte avec M et repérer l’objectif orange sur la voie alternative.
+- [X] Emprunter la voie alternative et vérifier la récompense unique de cinq biomasses.
+- [X] Emprunter la voie initiale et vérifier que l’objectif de la voie alternative reste inachevé.
+- [X] Recommencer et vérifier que les deux objectifs reviennent à zéro.
