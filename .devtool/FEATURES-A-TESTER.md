@@ -41,7 +41,7 @@
 - [ ] Survoler un nid et vérifier que ses PV s’affichent.
 - [ ] Vérifier qu’un nid génère un ennemi adjacent tous les deux tours.
 - [ ] Détruire un nid en deux tirs et vérifier qu’il ne génère plus d’ennemis.
-- [ ] Vérifier qu’un nid détruit rapporte trois points de biomasse.
+- [ ] Vérifier qu’un nid détruit rapporte trois biomasses, puis cinq supplémentaires pour le dernier nid.
 - [ ] Vérifier qu’un trait explosif percute un nid et affiche la bonne zone.
 - [ ] Vérifier que les monstres contournent les nids et ne partagent pas leurs cases.
 - [ ] Repérer l’aiguillage et son levier orange après le départ.
@@ -73,3 +73,8 @@
 - [ ] Vérifier que les monstres contournent les os.
 - [ ] Vérifier que les os hors de vue sont cachés par le brouillard.
 - [ ] Vérifier qu’un trait bloqué avant le levier ne change pas l’aiguillage.
+- [ ] Détruire les deux nids et vérifier la progression ainsi que la récompense unique de cinq biomasses.
+- [ ] Ouvrir la carte avec M et repérer l’objectif orange sur la voie alternative.
+- [ ] Emprunter la voie alternative et vérifier la récompense unique de cinq biomasses.
+- [ ] Emprunter la voie initiale et vérifier que l’objectif de la voie alternative reste inachevé.
+- [ ] Recommencer et vérifier que les deux objectifs reviennent à zéro.

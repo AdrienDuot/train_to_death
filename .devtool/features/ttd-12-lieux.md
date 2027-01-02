@@ -1,6 +1,6 @@
 ---
 id: "ttd-12-lieux"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a12"
 Créer gare, laboratoire, bassin, zone infestée, antre, ruche et arène. Ajouter objectifs de nids et de destination.
 
 Référence : [document de conception](../../Docs/07-Cartes-et-biomes.md)
+
+Deux objectifs secondaires de test sont disponibles : détruire tous les nids et atteindre la voie alternative. Les autres lieux et récompenses restent à créer. Validation Unity à effectuer.

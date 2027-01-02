@@ -37,6 +37,7 @@ namespace Tactical
         public int nestInterval = 2;
         public int corpseLifetime = 2;
         public int obstacleCount;
+        public int objectiveReward = 5;
         public int startingWagons = 2;
         public int width = 15, height = 25, seed = 31;
         public int initial = 12, wave = 5, interval = 2, clearance = 3;
@@ -127,6 +128,10 @@ namespace Tactical
         public readonly Dictionary<Hex,int> Acid = new Dictionary<Hex,int>();
         public int Experience { get; private set; }
         public int Biomass { get; private set; }
+        public int InitialNests { get; private set; }
+        public int DestroyedNests { get; private set; }
+        public bool NestObjectiveComplete => InitialNests>0 && DestroyedNests>=InitialNests;
+        public bool RouteObjectiveComplete { get; private set; }
         public readonly int[] WagonLevels;
         public bool Supports(int car, BallistaSkill skill) =>
             Compatible(car,skill) && learned[car].Contains(skill);
@@ -232,6 +237,7 @@ namespace Tactical
             }
             Reveal();
             CreateNests();
+            InitialNests=Nests.Count;
             CreateObstacles();
             Spawn(rules.initial);
         }
@@ -357,7 +363,13 @@ namespace Tactical
             foreach (var nest in Nests.Keys.Where(h=>Shot.Contains(h)).ToArray())
             {
                 Nests[nest]--;
-                if (Nests[nest]<=0) { Nests.Remove(nest); Biomass+=3; }
+                if (Nests[nest]<=0)
+                {
+                    Nests.Remove(nest);
+                    Biomass+=3;
+                    DestroyedNests++;
+                    if (NestObjectiveComplete) Biomass+=Math.Max(0,rules.objectiveReward);
+                }
             }
             GainExperience(defeated);
             if (skill==BallistaSkill.Flaque)
@@ -629,6 +641,11 @@ namespace Tactical
             if (Hp[0]>0)
             {
                 Head++;
+                if (HasSwitch && AlternateSelected && !RouteObjectiveComplete && Car(0).Equals(AlternateBranch))
+                {
+                    RouteObjectiveComplete=true;
+                    Biomass+=Math.Max(0,rules.objectiveReward);
+                }
                 ConsumeCorpse(Car(0));
                 Reveal();
                 yield return State = Phase.Convoi;

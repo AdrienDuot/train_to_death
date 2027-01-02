@@ -39,6 +39,10 @@ Huit os fissurés sont placés hors des rails. Ils bloquent les monstres et les 
 
 Les ennemis vaincus laissent des dépouilles non bloquantes pendant deux tours complets. La locomotive gagne une biomasse supplémentaire en passant dessus. Les ennemis écrasés rapportent seulement la biomasse de leur élimination. Ces valeurs sont provisoires.
 
+## Objectifs secondaires
+
+Détruire tous les nids rapporte cinq biomasses supplémentaires. Emprunter la voie alternative rapporte cinq biomasses à son tour. Ces montants sont provisoires.
+
 ## Exploration du prototype hexagonal
 
 Appuyer sur M pour ouvrir ou fermer la carte ferroviaire. Les rails sont visibles sur toute la carte, tandis que les nids apparaissent une fois découverts. Le train voit à six cases de ses éléments. Les ennemis hors de vue restent cachés et ne peuvent pas être ciblés.

@@ -489,7 +489,11 @@ namespace Tactical
                 if (game.IsRail(h)) Mark(h,new Color(.65f,.69f,.71f),cell*.28f);
                 if (game.Nests.ContainsKey(h) && game.Explored(h)) Mark(h,new Color(.7f,.25f,.85f),cell*.23f);
             }
-            if (game.HasSwitch && !game.SwitchLocked) Mark(game.BranchStart,Color.yellow,cell*.18f);
+            if (game.HasSwitch)
+            {
+                Mark(game.AlternateBranch,game.RouteObjectiveComplete ? Color.green : new Color(1f,.65f,.1f),cell*.16f);
+                if (!game.SwitchLocked) Mark(game.BranchStart,Color.yellow,cell*.18f);
+            }
             for (int i=0;i<game.CarCount;i++)
             {
                 Mark(game.Car(i),i==0 ? Color.red : Color.cyan,cell*.1f);
@@ -497,7 +501,7 @@ namespace Tactical
             }
             GUI.color=Color.white;
             GUI.Label(new Rect(20,Screen.height-35,Screen.width-40,25),
-                "Rouge : locomotive   ·   Cyan : wagons   ·   Violet : nid découvert   ·   Jaune : aiguillage");
+                "Rouge : locomotive   ·   Cyan : wagons   ·   Violet : nid   ·   Jaune : aiguillage   ·   Orange : objectif");
         }
 
         void OnGUI()
@@ -519,7 +523,12 @@ namespace Tactical
             GUILayout.Label($"Parcours   {game.Head-game.DepartureIndex} / {game.Track.Count-1-game.DepartureIndex}     •     {game.Enemies.Count} monstres");
             GUILayout.Space(6);
             GUILayout.Label($"Locomotive     {game.Hp[0]} PV");
-            GUILayout.Label($"Nids : {game.Nests.Count}");
+            if (game.InitialNests>0)
+                GUILayout.Label($"Objectif nids : {game.DestroyedNests}/{game.InitialNests} " +
+                    (game.NestObjectiveComplete ? "✓" : $"+{settings.objectiveReward} biomasse"));
+            if (game.HasSwitch)
+                GUILayout.Label(game.RouteObjectiveComplete ? "Voie alternative : objectif atteint" :
+                    $"Voie alternative : +{settings.objectiveReward} biomasse");
             if (game.HasSwitch)
                 GUILayout.Label(game.SwitchLocked ? "Aiguillage verrouillé" :
                     game.AlternateSelected ? "Aiguillage : voie alternative" : "Aiguillage : voie initiale");

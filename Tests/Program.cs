@@ -372,7 +372,7 @@ while (spawning.MoveNext()) {}
 var training=new Battle(new Rules {nestCount=1, initial=0,wave=0,range=30});
 var nest=training.Nests.Keys.Single();
 Check(training.Fire(1,nest) && training.Nests[nest]==1,"nest first hit");
-Check(training.Fire(1,nest) && !training.Nests.ContainsKey(nest) && training.Biomass==3,"nest destroyed and biomass");
+Check(training.Fire(1,nest) && !training.Nests.ContainsKey(nest) && training.Biomass==8,"nest destroyed and biomass");
 CompleteTurn(training);
 CompleteTurn(training);
 Check(training.Enemies.Count==0,"destroyed nest stops spawning");
@@ -492,3 +492,25 @@ for (int seed=0;seed<10;seed++)
     if (turns>40) throw new Exception("terrain encounter did not finish");
 }
 Console.WriteLine("10 terrain encounters completed without overlaps");
+
+var targets=new Battle(new Rules {initial=0,wave=0,nestCount=2,range=30,objectiveReward=5});
+var nests=targets.Nests.Keys.ToArray();
+Check(targets.InitialNests==2 && !targets.NestObjectiveComplete,"nest objective initial");
+foreach (var cell in nests)
+{
+    while (targets.Nests.ContainsKey(cell))
+    {
+        if (!targets.Fire(1,cell)) CompleteTurn(targets);
+    }
+}
+Check(targets.NestObjectiveComplete && targets.DestroyedNests==2 && targets.Biomass==11,
+    "nest objective rewards once");
+var routeObjective=new Battle(new Rules {enableSwitch=true,initial=0,wave=0,objectiveReward=5});
+Check(routeObjective.Fire(1,routeObjective.Lever),"select objective route");
+while (routeObjective.Head<=routeObjective.SwitchIndex) CompleteTurn(routeObjective);
+Check(routeObjective.RouteObjectiveComplete && routeObjective.Biomass==5,"alternate route objective reward");
+CompleteTurn(routeObjective);
+Check(routeObjective.Biomass==5,"route objective paid once");
+var straightObjective=new Battle(new Rules {enableSwitch=true,initial=0,wave=0});
+while (straightObjective.Head<=straightObjective.SwitchIndex) CompleteTurn(straightObjective);
+Check(!straightObjective.RouteObjectiveComplete && straightObjective.Biomass==0,"default route gives no objective reward");
