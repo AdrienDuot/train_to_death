@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace Tactical
 {
@@ -29,6 +30,8 @@ namespace Tactical
         BallistaSkill skill;
         bool showDanger;
         bool showMap;
+        bool managedRun;
+        bool saveFailed;
         const float Root3 = 1.7320508f;
         static Vector3 World(Hex h) => new Vector3(1.5f*h.Q,0,Root3*(h.R+.5f*h.Q));
         static Quaternion Face(Vector3 delta) => Quaternion.LookRotation(delta,Vector3.up);
@@ -63,6 +66,8 @@ namespace Tactical
             Paint("Runner","FFBF40"); Paint("Spitter","39D6D1"); Paint("Bomber","F14D49"); Paint("Acid","36D92A"); Paint("Pink","FFB6F2"); Paint("Ground","687480"); Paint("Goal","42E583");
             Paint("Path","475562"); Paint("Axis","93BCC7"); Paint("Focus","20E8FF");
             prism = MakePrism();
+            managedRun=RunStore.Load() && RunStore.Data.run!=null;
+            if (!RunStore.Load()) { saveFailed=true; return; }
             Restart();
         }
 
@@ -124,7 +129,22 @@ namespace Tactical
             StopAllCoroutines();
             if (board) Destroy(board.gameObject);
             board = new GameObject("Plateau").transform;
-            game = new Battle(settings);
+            if (managedRun)
+            {
+                try
+                {
+                    settings=RunStore.Data.run.rules;
+                    game=RunStore.Replay(RunStore.Data.run);
+                    if (game.State==Phase.Victoire || game.State==Phase.Défaite)
+                    {
+                        if (RunStore.Finish(game)) SceneManager.LoadScene("Bootstrap");
+                        else saveFailed=true;
+                        return;
+                    }
+                }
+                catch (System.Exception ex) { Debug.LogError(ex); saveFailed=true; return; }
+            }
+            else game = new Battle(settings);
             selected = 0;
             locomotiveSelected = false;
             skill = BallistaSkill.Trait;
@@ -161,8 +181,9 @@ namespace Tactical
             for (int i=1; i<game.Track.Count; i++) DrawRail(game.Track[i-1],game.Track[i]);
             if (game.HasSwitch)
             {
-                DrawRail(game.BranchStart,game.AlternateBranch);
-                DrawRail(game.AlternateBranch,game.BranchEnd);
+                var other=game.AlternateSelected ? game.DefaultBranch : game.AlternateBranch;
+                DrawRail(game.BranchStart,other);
+                DrawRail(other,game.BranchEnd);
                 var lever=Block(World(game.Lever)+Vector3.up*.5f,Quaternion.identity,
                     new Vector3(.3f,1f,.3f),"Orange");
                 leverRenderer=lever.GetComponent<Renderer>();
@@ -339,6 +360,7 @@ namespace Tactical
 
         void LateUpdate()
         {
+            if (saveFailed || game==null) return;
             for (int i=0; i<game.CarCount; i++)
             {
                 decks[i].SetPositionAndRotation(cars[i].position,cars[i].rotation);
@@ -375,6 +397,7 @@ namespace Tactical
         float Scale => Mathf.Min(1,Screen.height/740f,Screen.width/600f);
         void Update()
         {
+            if (saveFailed || game==null) return;
             var k = Keyboard.current;
             var mouse = Mouse.current;
             bool dangerNow=k!=null && (k.leftShiftKey.isPressed || k.rightShiftKey.isPressed);
@@ -424,6 +447,7 @@ namespace Tactical
                 int i = game.At(hover.Value);
                 if (CanAim && game.Fire(selected,hover.Value,skill))
                 {
+                    Record("fire",selected,hover.Value.Q,hover.Value.R,(int)skill);
                     Sync();
                     if (!game.CanAct) { EndTurn(); return; }
                 }
@@ -442,9 +466,15 @@ namespace Tactical
             Highlight();
         }
 
+        void Record(string action,int car=0,int q=0,int r=0,int value=0)
+        {
+            if (managedRun && !RunStore.Record(new RunCommand {action=action,car=car,q=q,r=r,value=value}))
+                saveFailed=true;
+        }
+
         void EndTurn()
         {
-            if (game.State!=Phase.Planification || game.PendingRewards>0) return;
+            if (saveFailed || game.State!=Phase.Planification || game.PendingRewards>0) return;
             selected = 0;
             hover = null;
             Highlight();
@@ -487,6 +517,9 @@ namespace Tactical
                 }
                 else yield return new WaitForSeconds(.16f);
             }
+            Record("turn");
+            if (managedRun && !saveFailed && (game.State==Phase.Victoire || game.State==Phase.Défaite))
+                if (!RunStore.Finish(game)) saveFailed=true;
             Sync();
             Highlight();
         }
@@ -531,6 +564,13 @@ namespace Tactical
 
         void OnGUI()
         {
+            if (saveFailed)
+            {
+                GUI.Box(new Rect(20,20,Screen.width-40,100),"Erreur de sauvegarde ou de reprise. Retourne au menu et conserve le fichier local.
+"+RunStore.Error);
+                if (GUI.Button(new Rect(30,130,180,35),"Retour au menu")) SceneManager.LoadScene("Bootstrap");
+                return;
+            }
             if (game==null) return;
             if (showMap)
             {
@@ -573,7 +613,8 @@ namespace Tactical
                 GUI.enabled = game.State==Phase.Planification && game.UltimateCharge>=5 && !game.UltimateUsed;
                 if (GUILayout.Button($"Onde de choc · {game.UltimateCharge}/5"))
                 {
-                    game.UseUltimate(); Sync(); Highlight();
+                    if (game.UseUltimate()) Record("ultimate");
+                    Sync(); Highlight();
                     if (!game.CanAct) EndTurn();
                 }
             }
@@ -591,7 +632,7 @@ namespace Tactical
             {
                 GUI.enabled=game.PendingRewards==0 && game.Biomass>=game.WagonLevelCost(selected);
                 if (GUILayout.Button($"Niveau wagon {game.WagonLevels[selected]} · {game.WagonLevelCost(selected)} biomasse"))
-                    game.UpgradeWagon(selected);
+                    if (game.UpgradeWagon(selected)) Record("wagon",selected);
                 GUI.enabled=game.State==Phase.Planification && game.PendingRewards==0;
                 foreach (BallistaSkill option in System.Enum.GetValues(typeof(BallistaSkill)))
                 {
@@ -627,6 +668,7 @@ namespace Tactical
                         (offer!=Upgrade.WagonRepair || game.Hp[selected]<game.MaximumHealth[selected]);
                     if (GUILayout.Button(label) && game.ChooseUpgrade(i,selected))
                     {
+                        Record("reward",selected,value:i);
                         Sync(); Highlight();
                         if (game.PendingRewards==0 && !game.CanAct && game.CarCount>1) EndTurn();
                         break;
@@ -637,7 +679,13 @@ namespace Tactical
             }
             if (GUILayout.Button("Carte · M")) ToggleMap();
             if (GUILayout.Button("Recentrer · C")) Recenter();
-            if (GUILayout.Button("Recommencer")) Restart();
+            if (managedRun)
+            {
+                GUI.enabled=game.State==Phase.Planification && !saveFailed;
+                if (GUILayout.Button("Sauver et quitter")) SceneManager.LoadScene("Bootstrap");
+                GUI.enabled=true;
+            }
+            else if (GUILayout.Button("Recommencer")) Restart();
             GUILayout.Label("Flèches · Q/E · Molette · C · M carte");
             GUILayout.Label(selected==0 ? "Sélectionne une baliste" : "Vise dans le disque bleu");
             GUILayout.EndArea();

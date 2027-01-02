@@ -1,6 +1,6 @@
 ---
 id: "ttd-18-sauvegarde"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a18"
 Sauvegarder campagne, progression permanente et paramètres. Vérifier reprise, défaite, victoire et compatibilité des versions.
 
 Référence : [document de conception](../../Docs/02-Campagne.md)
+
+Sauvegarde locale versionnée du profil et des actions de la carte prototype. Reprise déterministe au dernier tour terminé ou action sauvegardée. Les paramètres, les migrations et la campagne multicartes restent à développer.

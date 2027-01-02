@@ -85,3 +85,12 @@
 - [ ] Vérifier que l’ultime disparaît du panneau lorsqu’un wagon est sélectionné.
 - [ ] Utiliser un trait explosif sur une dépouille existante et vérifier le gain d’une biomasse.
 - [ ] Vérifier qu’un ennemi tué par le trait explosif laisse sa propre dépouille.
+- [ ] Ouvrir Bootstrap et démarrer une nouvelle partie.
+- [ ] Choisir « Sauver et quitter », puis reprendre le même tour depuis Bootstrap.
+- [ ] Reprendre après un tir, un choix de récompense et un aiguillage activé.
+- [ ] Fermer le jeu pendant le déplacement et vérifier la reprise au dernier état sauvegardé.
+- [ ] Terminer une partie et vérifier l’ADN obtenu après une victoire et après une défaite.
+- [ ] Débloquer la coque renforcée et vérifier ses PV supplémentaires lors de la partie suivante.
+- [ ] Débloquer la chambre gastrique et vérifier sa présence dans une nouvelle partie.
+- [ ] Vérifier qu’un achat déjà effectué ne peut pas être payé deux fois.
+- [ ] Annuler la confirmation d’une nouvelle partie et vérifier que la partie en cours reste disponible.

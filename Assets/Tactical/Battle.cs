@@ -29,6 +29,7 @@ namespace Tactical
     public class Rules
     {
         public bool allSkillsForTesting;
+        public bool gastricEnabled = true;
         public bool variedEnemies;
         public bool enableSwitch;
         public bool enableFog;
@@ -145,7 +146,7 @@ namespace Tactical
         public int Level { get; private set; } = 1;
         public int UltimateCharge { get; private set; }
         public bool UltimateUsed { get; private set; }
-        public bool IsGastric(int car) => car>0 && car%2==0;
+        public bool IsGastric(int car) => rules.gastricEnabled && car>0 && car%2==0;
         public bool Compatible(int car, BallistaSkill skill) => car>0 && car<CarCount &&
             (IsGastric(car) ? skill==BallistaSkill.Crachat || skill==BallistaSkill.Flaque :
              skill==BallistaSkill.Trait || skill==BallistaSkill.Triple || skill==BallistaSkill.Explosif);

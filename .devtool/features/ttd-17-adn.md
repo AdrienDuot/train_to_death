@@ -1,6 +1,6 @@
 ---
 id: "ttd-17-adn"
-status: "todo"
+status: "in-progress"
 priority: "medium"
 assignee: null
 epic: null
@@ -16,3 +16,5 @@ order: "a17"
 Gagner et conserver ADN, déblocages et bonus après défaite. Implémenter locomotives, wagons et compétences déblocables et accès aux campagnes.
 
 Référence : [document de conception](../../Docs/08-Economie.md)
+
+Bootstrap permet de dépenser l’ADN en coque renforcée et chambre gastrique. Gains temporaires selon distance et victoire. Autres déblocages, boss et défis restent à développer.

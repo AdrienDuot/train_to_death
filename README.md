@@ -23,6 +23,12 @@ les deux simulations avec .NET 8, y compris les trajectoires et les virages.
 
 # TRAIN TO DEATH — Prototype 01
 
+## Campagne prototype
+
+Ouvrir la scène `Assets/Scenes/Bootstrap.unity` pour démarrer ou reprendre une partie. Le profil et le journal d’actions sont enregistrés dans `Application.persistentDataPath/train-to-death.json`. Le menu permet de dépenser l’ADN en coque renforcée et chambre gastrique. La distance rapporte de l’ADN en fin de partie et la victoire donne un bonus.
+
+La reprise reconstruit la carte à partir de sa seed et des actions sauvegardées. Une fermeture pendant le déplacement reprend au dernier état enregistré. Les coûts et gains sont provisoires. La campagne comporte actuellement une seule carte prototype. `Prototype_01` reste accessible pour les essais directs.
+
 ## Lancer la partie
 
 Ouvrir la racine du dépôt dans Unity Hub avec **Unity 6000.3.11f1**.
